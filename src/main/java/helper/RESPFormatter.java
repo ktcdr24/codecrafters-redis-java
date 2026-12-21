@@ -1,9 +1,19 @@
 package helper;
 
 public class RESPFormatter {
+
+    public static final String TERMINATOR = "\r\n";
+
+    public static final String NULL_BULK_STRING = "$-1" + TERMINATOR;
+
+    public static final String EMPTY_ARRAY = "*0" + TERMINATOR;
     
     public static String formatInt(int value) {
-        return String.format(":%d\r\n", value);
+        return String.format(":%d%s", value, TERMINATOR);
+    }
+
+    public static String formatBulkString(String value) {
+        return String.format("$%d%s%s%s", value.length(), TERMINATOR, value, TERMINATOR);
     }
 
 }

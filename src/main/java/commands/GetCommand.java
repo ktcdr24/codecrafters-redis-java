@@ -3,6 +3,7 @@ package commands;
 import java.util.List;
 
 import datastore.SimpleCache;
+import helper.RESPFormatter;
 
 public class GetCommand implements Command {
 
@@ -11,11 +12,9 @@ public class GetCommand implements Command {
         String value = SimpleCache.getInstance().get(args.get(0));
         if (value == null) {
             // if not exists, return null bulk string - https://redis.io/docs/latest/develop/reference/protocol-spec/#null-bulk-strings
-            return "$-1\r\n";
+            return RESPFormatter.NULL_BULK_STRING;
         }
-
-        String formattedBulkString = String.format("$%d\r\n%s\r\n", value.length(), value);
-        return formattedBulkString;
+        return RESPFormatter.formatBulkString(value);
     }
     
 }
