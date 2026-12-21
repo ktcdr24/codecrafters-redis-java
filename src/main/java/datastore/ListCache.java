@@ -26,6 +26,14 @@ public class ListCache {
         this.cache = new HashMap<>();
     }
 
+    public int size(String key) {
+        ListValueCache cacheValue = cache.get(key);
+        if (cacheValue == null) {
+            return 0;
+        }
+        return cacheValue.values().size();
+    }
+
     public int appendAll(String key, List<String> values) {
         ListValueCache cacheValue = cache.computeIfAbsent(key, k -> new ListValueCache(new LinkedList<>()));
         cacheValue.values().addAll(values);
