@@ -1,41 +1,59 @@
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.ServerSocket;
-import java.net.Socket;
+import java.net.InetSocketAddress;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.Selector;
+import java.nio.channels.ServerSocketChannel;
+import java.nio.channels.SocketChannel;
+
+import client.ClientHandler;
 
 public class Main {
+
+    public static final int PORT = 6379;
+
     public static void main(String[] args) {
         // You can use print statements as follows for debugging, they'll be visible
         // when running tests.
         System.out.println("Logs from your program will appear here!");
 
-        ServerSocket serverSocket = null;
-        Socket clientSocket = null;
-        int port = 6379;
         try {
-            serverSocket = new ServerSocket(port);
-            // Since the tester restarts your program quite often, setting SO_REUSEADDR
-            // ensures that we don't run into 'Address already in use' errors
-            serverSocket.setReuseAddress(true);
-            // Wait for connection from client.
-            clientSocket = serverSocket.accept();
+            Selector selector = Selector.open();
+            ServerSocketChannel server = ServerSocketChannel.open();
+            server.bind(new InetSocketAddress(PORT));
+            server.configureBlocking(false);
+            server.register(selector, SelectionKey.OP_ACCEPT);
 
-            InputStream inputStream = clientSocket.getInputStream();
-            byte[] buffer = new byte[1024];
-            int bytesRead;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+            while (true) {
+                selector.select();
+
+                var itertor = selector.selectedKeys().iterator();
+
+                while (itertor.hasNext()) {
+                    SelectionKey key = itertor.next();
+                    itertor.remove();
+
+                    if (key.isAcceptable()) {
+                        acceptClient(server, selector);
+                    } 
+                    
+                    if (key.isReadable()) {
+                        ClientHandler handler = (ClientHandler) key.attachment();
+                        handler.handleClient();
+                    }
+                }
             }
+
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());
-        } finally {
-            try {
-                if (clientSocket != null) {
-                    clientSocket.close();
-                }
-            } catch (IOException e) {
-                System.out.println("IOException: " + e.getMessage());
-            }
+        }
+    }
+
+    static void acceptClient(ServerSocketChannel server, Selector selector) throws IOException {
+        SocketChannel client = server.accept();
+
+        if (client != null) {
+            client.configureBlocking(false);
+            client.register(selector, SelectionKey.OP_READ, new ClientHandler(client));
         }
     }
 }
