@@ -9,6 +9,7 @@ import client.ClientHandler;
 import commands.CommandRegistry;
 import commands.EchoCommand;
 import commands.GetCommand;
+import commands.LRangeCommand;
 import commands.PingCommand;
 import commands.RPushCommand;
 import commands.SetCommand;
@@ -28,6 +29,7 @@ public class Main {
         commandRegistry.register("SET", new SetCommand());
         commandRegistry.register("GET", new GetCommand());
         commandRegistry.register("RPUSH", new RPushCommand());
+        commandRegistry.register("LRANGE", new LRangeCommand());
 
         try {
             Selector selector = Selector.open();

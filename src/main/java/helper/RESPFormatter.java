@@ -1,5 +1,7 @@
 package helper;
 
+import java.util.List;
+
 public class RESPFormatter {
 
     public static final String TERMINATOR = "\r\n";
@@ -14,6 +16,22 @@ public class RESPFormatter {
 
     public static String formatBulkString(String value) {
         return String.format("$%d%s%s%s", value.length(), TERMINATOR, value, TERMINATOR);
+    }
+
+    public static String formatArray(List<String> values) {
+        if (values.isEmpty()) {
+            return EMPTY_ARRAY;
+        }
+
+        StringBuilder toReturn = new StringBuilder();
+
+        int size = values.size();
+        toReturn.append(String.format("*%d%s", size, TERMINATOR));
+        for (String value : values) {
+            toReturn.append(formatBulkString(value));
+        }
+
+        return toReturn.toString();
     }
 
 }

@@ -37,4 +37,20 @@ public class ListCache {
         return cacheValue.values().size();
     }
 
+    public List<String> getInRange(String key, int startInc, int endInc) {
+        ListValueCache cacheValue = cache.get(key);
+
+        if (cacheValue == null) {
+            return List.of();
+        }
+
+        int size = cacheValue.values().size();
+        if (startInc >= size || startInc > endInc) {
+            return List.of();
+        }
+
+        int endExclusive = Math.min(endInc, size - 1) + 1;
+        return cacheValue.values().subList(startInc, endExclusive);
+    }
+
 }
