@@ -61,6 +61,28 @@ public class ListCache {
     }
 
     /**
+     * removes first n items and return it as a list
+     */
+    public List<String> popFirstN(String key, int n) {
+        ListValueCache cacheValue = cache.get(key);
+        if (cacheValue == null) {
+            return null;
+        }
+
+        int remaining = n;
+        List<String> removed = new ArrayList<>();
+        while (remaining > 0 && !cacheValue.values().isEmpty()) {
+            removed.add(cacheValue.values().pollFirst());
+            remaining--;
+        }
+
+        if (cacheValue.values().isEmpty()) {
+            cache.remove(key);
+        }
+        return removed;
+    }
+
+    /**
      * Get items in range [start, end]
      * negative numbers are offset from the end. -1 --> last element of the list, -2 --> second last element, etc.
      */

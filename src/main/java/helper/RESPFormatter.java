@@ -22,6 +22,9 @@ public class RESPFormatter {
     }
 
     public static String formatArray(List<String> values) {
+        if (values == null) {
+            return NULL_BULK_STRING;
+        }
         if (values.isEmpty()) {
             return EMPTY_ARRAY;
         }
