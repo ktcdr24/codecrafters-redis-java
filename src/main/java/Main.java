@@ -6,6 +6,9 @@ import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 
 import client.ClientHandler;
+import commands.CommandRegistry;
+import commands.EchoCommand;
+import commands.PingCommand;
 
 public class Main {
 
@@ -15,6 +18,10 @@ public class Main {
         // You can use print statements as follows for debugging, they'll be visible
         // when running tests.
         System.out.println("Logs from your program will appear here!");
+
+        CommandRegistry commandRegistry = new CommandRegistry();
+        commandRegistry.register("PING", new PingCommand());
+        commandRegistry.register("ECHO", new EchoCommand());
 
         try {
             Selector selector = Selector.open();
@@ -33,7 +40,7 @@ public class Main {
                     itertor.remove();
 
                     if (key.isAcceptable()) {
-                        acceptClient(server, selector);
+                        acceptClient(server, selector, commandRegistry);
                     } 
                     
                     if (key.isReadable()) {
@@ -48,12 +55,12 @@ public class Main {
         }
     }
 
-    static void acceptClient(ServerSocketChannel server, Selector selector) throws IOException {
+    static void acceptClient(ServerSocketChannel server, Selector selector, CommandRegistry commandRegistry) throws IOException {
         SocketChannel client = server.accept();
 
         if (client != null) {
             client.configureBlocking(false);
-            client.register(selector, SelectionKey.OP_READ, new ClientHandler(client));
+            client.register(selector, SelectionKey.OP_READ, new ClientHandler(client, commandRegistry));
         }
     }
 }
