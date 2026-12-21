@@ -37,6 +37,10 @@ public class ListCache {
         return cacheValue.values().size();
     }
 
+    /**
+     * Get items in range [start, end]
+     * negative numbers are offset from the end. -1 --> last element of the list, -2 --> second last element, etc.
+     */
     public List<String> getInRange(String key, int startInc, int endInc) {
         ListValueCache cacheValue = cache.get(key);
 
@@ -45,12 +49,15 @@ public class ListCache {
         }
 
         int size = cacheValue.values().size();
-        if (startInc >= size || startInc > endInc) {
+        int startIncNormalized = startInc >= 0 ? startInc : Math.max(size + startInc, 0);
+        int endIncNormalized = endInc >= 0 ? endInc : Math.max(size + endInc, 0);
+
+        if (startIncNormalized >= size || startIncNormalized > endIncNormalized) {
             return List.of();
         }
 
-        int endExclusive = Math.min(endInc, size - 1) + 1;
-        return cacheValue.values().subList(startInc, endExclusive);
+        int endExclusive = Math.min(endIncNormalized, size - 1) + 1;
+        return cacheValue.values().subList(startIncNormalized, endExclusive);
     }
 
 }
