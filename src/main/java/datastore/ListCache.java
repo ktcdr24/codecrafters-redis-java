@@ -28,8 +28,12 @@ public class ListCache {
      * Add value and returns size of list after value is added
      */
     public int add(String key, String value) {
+        return addAll(key, List.of(value));
+    }
+
+    public int addAll(String key, List<String> values) {
         ListValueCache cacheValue = cache.computeIfAbsent(key, k -> new ListValueCache(new ArrayList<>()));
-        cacheValue.values().add(value);
+        cacheValue.values().addAll(values);
         return cacheValue.values().size();
     }
 
