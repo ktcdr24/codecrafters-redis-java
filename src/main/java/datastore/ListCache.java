@@ -8,7 +8,6 @@ import java.util.Map;
 
 public class ListCache {
     
-    // record ListValueCache(List<String> values) {}
     record ListValueCache(LinkedList<String> values) {}
 
     private final Map<String, ListValueCache> cache;
@@ -46,6 +45,19 @@ public class ListCache {
             cacheValue.values().addFirst(value);
         }
         return cacheValue.values().size();
+    }
+
+    public String popFirst(String key) {
+        ListValueCache cacheValue = cache.get(key);
+        if (cacheValue == null) {
+            return null;
+        }
+
+        String value = cacheValue.values().pollFirst();
+        if (cacheValue.values().isEmpty()) {
+            cache.remove(key);
+        }
+        return value;
     }
 
     /**

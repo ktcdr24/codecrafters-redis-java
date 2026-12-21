@@ -15,6 +15,9 @@ public class RESPFormatter {
     }
 
     public static String formatBulkString(String value) {
+        if (value == null) {
+            return NULL_BULK_STRING;
+        }
         return String.format("$%d%s%s%s", value.length(), TERMINATOR, value, TERMINATOR);
     }
 
