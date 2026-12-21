@@ -10,6 +10,7 @@ import commands.CommandRegistry;
 import commands.EchoCommand;
 import commands.GetCommand;
 import commands.PingCommand;
+import commands.RPushCommand;
 import commands.SetCommand;
 
 public class Main {
@@ -26,6 +27,7 @@ public class Main {
         commandRegistry.register("ECHO", new EchoCommand());
         commandRegistry.register("SET", new SetCommand());
         commandRegistry.register("GET", new GetCommand());
+        commandRegistry.register("RPUSH", new RPushCommand());
 
         try {
             Selector selector = Selector.open();
