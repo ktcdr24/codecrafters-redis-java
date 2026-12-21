@@ -8,7 +8,9 @@ import java.nio.channels.SocketChannel;
 import client.ClientHandler;
 import commands.CommandRegistry;
 import commands.EchoCommand;
+import commands.GetCommand;
 import commands.PingCommand;
+import commands.SetCommand;
 
 public class Main {
 
@@ -22,6 +24,8 @@ public class Main {
         CommandRegistry commandRegistry = new CommandRegistry();
         commandRegistry.register("PING", new PingCommand());
         commandRegistry.register("ECHO", new EchoCommand());
+        commandRegistry.register("SET", new SetCommand());
+        commandRegistry.register("GET", new GetCommand());
 
         try {
             Selector selector = Selector.open();
