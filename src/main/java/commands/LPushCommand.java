@@ -8,11 +8,11 @@ import helper.RESPFormatter;
 public class LPushCommand implements Command {
 
     @Override
-    public String execute(List<String> args) {
-        String key = args.get(0);
-        List<String> values = args.subList(1, args.size());
+    public CommandResult execute(List<String> args) {
+    String key = args.get(0);
+    List<String> values = args.subList(1, args.size());
         int sizeAfterAdd = ListCache.getInstance().prependAll(key, values);
-        return RESPFormatter.formatInt(sizeAfterAdd);
+        return new CommandResult.Immediate(RESPFormatter.formatInt(sizeAfterAdd));
     }
     
 }

@@ -4,6 +4,6 @@ import java.util.List;
 
 public interface Command {
     
-    public String execute(List<String> args);
+    public CommandResult execute(List<String> args);
 
 }

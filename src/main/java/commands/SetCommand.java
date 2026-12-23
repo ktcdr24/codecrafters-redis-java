@@ -8,7 +8,7 @@ import datastore.SimpleCache;
 public class SetCommand implements Command {
 
     @Override
-    public String execute(List<String> args) {
+    public CommandResult execute(List<String> args) {
         String key = args.get(0);
         String vaString = args.get(1);
 
@@ -27,7 +27,7 @@ public class SetCommand implements Command {
         SimpleCache.getInstance().set(key, vaString, expiryMills);
 
         // SET command returns a simple string
-        return "+OK\r\n";
+        return new CommandResult.Immediate("+OK\r\n");
     }
     
 }

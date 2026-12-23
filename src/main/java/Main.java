@@ -6,6 +6,8 @@ import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 
 import client.ClientHandler;
+import commands.BLPopCommand;
+import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.EchoCommand;
 import commands.GetCommand;
@@ -36,6 +38,9 @@ public class Main {
         commandRegistry.register("LRANGE", new LRangeCommand());
         commandRegistry.register("LLEN", new LLenCommand());
         commandRegistry.register("LPOP", new LPopCommand());
+        commandRegistry.register("BLPOP", new BLPopCommand());
+
+        CommandNotifier notifier = new CommandNotifier();
 
         try {
             Selector selector = Selector.open();
@@ -54,8 +59,8 @@ public class Main {
                     itertor.remove();
 
                     if (key.isAcceptable()) {
-                        acceptClient(server, selector, commandRegistry);
-                    } 
+                        acceptClient(server, selector, commandRegistry, notifier);
+                    }
                     
                     if (key.isReadable()) {
                         ClientHandler handler = (ClientHandler) key.attachment();
@@ -69,12 +74,12 @@ public class Main {
         }
     }
 
-    static void acceptClient(ServerSocketChannel server, Selector selector, CommandRegistry commandRegistry) throws IOException {
+    static void acceptClient(ServerSocketChannel server, Selector selector, CommandRegistry commandRegistry, CommandNotifier notifier) throws IOException {
         SocketChannel client = server.accept();
 
         if (client != null) {
             client.configureBlocking(false);
-            client.register(selector, SelectionKey.OP_READ, new ClientHandler(client, commandRegistry));
+            client.register(selector, SelectionKey.OP_READ, new ClientHandler(client, commandRegistry, notifier));
         }
     }
 }
