@@ -6,6 +6,8 @@ public class RESPFormatter {
 
     public static final String TERMINATOR = "\r\n";
 
+    public static final String NULL_SIMPLE_STRING = "+" + TERMINATOR;
+
     public static final String NULL_BULK_STRING = "$-1" + TERMINATOR;
 
     public static final String NULL_ARRAY = "*-1" + TERMINATOR;
@@ -14,6 +16,13 @@ public class RESPFormatter {
     
     public static String formatInt(int value) {
         return String.format(":%d%s", value, TERMINATOR);
+    }
+
+    public static String formatSimpleString(String value) {
+        if (value == null) {
+            return NULL_SIMPLE_STRING;
+        }
+        return String.format("+%s%s", value, TERMINATOR);
     }
 
     public static String formatBulkString(String value) {
@@ -42,5 +51,5 @@ public class RESPFormatter {
 
         return toReturn.toString();
     }
-
+    
 }

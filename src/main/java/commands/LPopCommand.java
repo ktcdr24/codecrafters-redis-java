@@ -2,10 +2,16 @@ package commands;
 
 import java.util.List;
 
-import datastore.ListCache;
+import datastore.RedisDatastore;
 import helper.RESPFormatter;
 
 public class LPopCommand implements Command {
+
+    private final RedisDatastore datastore;
+
+    public LPopCommand(RedisDatastore datastore) {
+        this.datastore = datastore;
+    }
 
     @Override
     public CommandResult execute(List<String> args) {
@@ -13,12 +19,16 @@ public class LPopCommand implements Command {
     
         if (args.size() > 1) {
             int count = Integer.parseInt(args.get(1));
-            List<String> poppedValues = ListCache.getInstance().popFirstN(key, count);
+            List<String> poppedValues =  datastore.removeFirstN(key, count);
             return new CommandResult.Immediate(RESPFormatter.formatArray(poppedValues));
         }
         
-        String poppedValue = ListCache.getInstance().popFirst(key);
-        return new CommandResult.Immediate(RESPFormatter.formatBulkString(poppedValue));
+        List<String> poppedValues = datastore.removeFirstN(key, 1);
+        if (poppedValues == null || poppedValues.isEmpty()) {
+            return new CommandResult.Immediate(RESPFormatter.formatBulkString(null));
+        } else {
+            return new CommandResult.Immediate(RESPFormatter.formatBulkString(poppedValues.get(0)));
+        }
     }
     
 }

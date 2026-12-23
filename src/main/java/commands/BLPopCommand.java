@@ -3,10 +3,16 @@ package commands;
 import java.util.List;
 import java.util.Optional;
 
-import datastore.ListCache;
+import datastore.RedisDatastore;
 import helper.RESPFormatter;
 
 public class BLPopCommand implements Command {
+    
+    private final RedisDatastore datastore;
+
+    public BLPopCommand(RedisDatastore datastore) {
+        this.datastore = datastore;
+    }
     
     @Override
     public CommandResult execute(List<String> args) {
@@ -23,13 +29,13 @@ public class BLPopCommand implements Command {
     }
 
     public Optional<String> executeLPop(String key) {
-        String poppedValue = ListCache.getInstance().popFirst(key);
+        List<String> poppedValues = datastore.removeFirstN(key, 1);
 
-        if (poppedValue == null) {
+        if (poppedValues == null || poppedValues.isEmpty()) {
             return Optional.empty();
         }
 
-        return Optional.of(RESPFormatter.formatArray(List.of(key, poppedValue)));
+        return Optional.of(RESPFormatter.formatArray(List.of(key, poppedValues.get(0))));
     }
     
 }

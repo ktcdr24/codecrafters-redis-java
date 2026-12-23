@@ -3,9 +3,16 @@ package commands;
 import java.util.List;
 import java.util.Optional;
 
-import datastore.SimpleCache;
+import datastore.RedisDatastore;
+import helper.RESPFormatter;
 
 public class SetCommand implements Command {
+
+    private final RedisDatastore datastore;
+
+    public SetCommand(RedisDatastore datastore) {
+        this.datastore = datastore;
+    }
 
     @Override
     public CommandResult execute(List<String> args) {
@@ -24,10 +31,10 @@ public class SetCommand implements Command {
             index = index + 2;
         }
 
-        SimpleCache.getInstance().set(key, vaString, expiryMills);
+        datastore.setString(key, vaString, expiryMills);
 
         // SET command returns a simple string
-        return new CommandResult.Immediate("+OK\r\n");
+        return new CommandResult.Immediate(RESPFormatter.formatSimpleString("OK"));
     }
     
 }

@@ -2,10 +2,16 @@ package commands;
 
 import java.util.List;
 
-import datastore.ListCache;
+import datastore.RedisDatastore;
 import helper.RESPFormatter;
 
 public class LRangeCommand implements Command {
+
+    private final RedisDatastore datastore;
+
+    public LRangeCommand(RedisDatastore datastore) {
+        this.datastore = datastore;
+    }
 
     @Override
     public CommandResult execute(List<String> args) {
@@ -13,7 +19,7 @@ public class LRangeCommand implements Command {
         int startIndex = Integer.parseInt(args.get(1));
         int stopIndexInc = Integer.parseInt(args.get(2));
 
-        List<String> values = ListCache.getInstance().getInRange(key, startIndex, stopIndexInc);
+        List<String> values = datastore.getInRange(key, startIndex, stopIndexInc);
         return new CommandResult.Immediate(RESPFormatter.formatArray(values));
     }
     

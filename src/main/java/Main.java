@@ -18,6 +18,8 @@ import commands.LRangeCommand;
 import commands.PingCommand;
 import commands.RPushCommand;
 import commands.SetCommand;
+import commands.TypeCommand;
+import datastore.RedisDatastore;
 
 public class Main {
 
@@ -28,17 +30,20 @@ public class Main {
         // when running tests.
         System.out.println("Logs from your program will appear here!");
 
+        RedisDatastore datastore = new RedisDatastore();
+
         CommandRegistry commandRegistry = new CommandRegistry();
         commandRegistry.register("PING", new PingCommand());
         commandRegistry.register("ECHO", new EchoCommand());
-        commandRegistry.register("SET", new SetCommand());
-        commandRegistry.register("GET", new GetCommand());
-        commandRegistry.register("RPUSH", new RPushCommand());
-        commandRegistry.register("LPUSH", new LPushCommand());
-        commandRegistry.register("LRANGE", new LRangeCommand());
-        commandRegistry.register("LLEN", new LLenCommand());
-        commandRegistry.register("LPOP", new LPopCommand());
-        commandRegistry.register("BLPOP", new BLPopCommand());
+        commandRegistry.register("SET", new SetCommand(datastore));
+        commandRegistry.register("GET", new GetCommand(datastore));
+        commandRegistry.register("RPUSH", new RPushCommand(datastore));
+        commandRegistry.register("LPUSH", new LPushCommand(datastore));
+        commandRegistry.register("LRANGE", new LRangeCommand(datastore));
+        commandRegistry.register("LLEN", new LLenCommand(datastore));
+        commandRegistry.register("LPOP", new LPopCommand(datastore));
+        commandRegistry.register("BLPOP", new BLPopCommand(datastore));
+        commandRegistry.register("TYPE", new TypeCommand(datastore));
 
         CommandNotifier notifier = new CommandNotifier();
 
