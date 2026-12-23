@@ -19,6 +19,7 @@ import commands.PingCommand;
 import commands.RPushCommand;
 import commands.SetCommand;
 import commands.TypeCommand;
+import commands.XAddCommand;
 import datastore.RedisDatastore;
 
 public class Main {
@@ -44,6 +45,7 @@ public class Main {
         commandRegistry.register("LPOP", new LPopCommand(datastore));
         commandRegistry.register("BLPOP", new BLPopCommand(datastore));
         commandRegistry.register("TYPE", new TypeCommand(datastore));
+        commandRegistry.register("XADD", new XAddCommand(datastore));
 
         CommandNotifier notifier = new CommandNotifier();
 

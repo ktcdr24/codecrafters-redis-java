@@ -6,8 +6,13 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
+import java.util.stream.Stream;
 
 import datastore.RedisValue.ListValue;
+import datastore.RedisValue.StreamEntry;
+import datastore.RedisValue.StreamId;
+import datastore.RedisValue.StreamValue;
 import datastore.RedisValue.StringValue;
 
 public class RedisDatastore {
@@ -35,6 +40,7 @@ public class RedisDatastore {
             case null -> null;
             case StringValue s -> s.value();
             case ListValue _ -> throw new IllegalArgumentException("WRONGTYPE");
+            case StreamValue _ -> throw new IllegalArgumentException("WRONGTYPE");
         };
     }
 
@@ -118,9 +124,24 @@ public class RedisDatastore {
         RedisValue value = get(key);
         return switch (value) {
             case null -> 0;
-            case StringValue s -> throw new IllegalArgumentException("WRONGTYPE");
+            case StringValue _ -> throw new IllegalArgumentException("WRONGTYPE");
             case ListValue l -> l.values().size();
+            case StreamValue _ -> throw new IllegalArgumentException("WRONGTYPE");
         };
+    }
+
+    public String addToStream(String key, StreamId streamId, StreamEntry streamEntry) {
+        processExpired(key);
+        Entry entry = datastore.computeIfAbsent(key, k -> new Entry(new StreamValue(new TreeMap<>()), 0));
+
+        RedisValue value = entry.value();
+        if (!(value instanceof StreamValue)) {
+            throw new IllegalArgumentException("WRONGTYPE");
+        }
+
+        StreamValue streamValue = (StreamValue) value;
+        streamValue.entries().put(streamId, streamEntry);
+        return streamId.toString();
     }
 
     public String getType(String key) {
@@ -129,6 +150,7 @@ public class RedisDatastore {
             case null -> "none";
             case StringValue _ -> "string";
             case ListValue _ -> "list";
+            case StreamValue _ -> "stream";
         };
     }
 
