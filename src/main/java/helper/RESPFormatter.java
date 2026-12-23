@@ -8,6 +8,8 @@ public class RESPFormatter {
 
     public static final String NULL_BULK_STRING = "$-1" + TERMINATOR;
 
+    public static final String NULL_ARRAY = "*-1" + TERMINATOR;
+
     public static final String EMPTY_ARRAY = "*0" + TERMINATOR;
     
     public static String formatInt(int value) {
@@ -23,8 +25,9 @@ public class RESPFormatter {
 
     public static String formatArray(List<String> values) {
         if (values == null) {
-            return NULL_BULK_STRING;
+            return NULL_ARRAY;
         }
+        
         if (values.isEmpty()) {
             return EMPTY_ARRAY;
         }

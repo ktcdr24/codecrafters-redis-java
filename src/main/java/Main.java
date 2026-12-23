@@ -50,7 +50,9 @@ public class Main {
             server.register(selector, SelectionKey.OP_ACCEPT);
 
             while (true) {
-                selector.select();
+                selector.select(200);
+
+                notifier.processTimeouts();
 
                 var itertor = selector.selectedKeys().iterator();
 

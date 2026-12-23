@@ -11,14 +11,14 @@ public class BLPopCommand implements Command {
     @Override
     public CommandResult execute(List<String> args) {
         String key = args.get(0);
-        int timeoutSec = Integer.parseInt(args.get(1));
+        double timeoutSec = Double.parseDouble(args.get(1));
 
         Optional<String> response = executeLPop(key);
         if (response.isPresent()) {
             return new CommandResult.Immediate(response.get());
         }
 
-        long deadlineMillis = timeoutSec == 0L ? Long.MAX_VALUE : System.currentTimeMillis() + (long) (timeoutSec * 1000);
+        long deadlineMillis = timeoutSec == 0.0d ? Long.MAX_VALUE : System.currentTimeMillis() + (long) (timeoutSec * 1000);
         return new CommandResult.Deferred(List.of(key), deadlineMillis, () -> executeLPop(key));
     }
 

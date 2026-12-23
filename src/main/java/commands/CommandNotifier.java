@@ -30,7 +30,7 @@ public class CommandNotifier {
             pendingCommands.removeIf(p -> p.clientSocket().equals(clientSocket));
         }
         
-        pendingCommandsMap.values().removeIf(v -> v.isEmpty());
+        pendingCommandsMap.values().removeIf(List::isEmpty);
     }
 
     public void executeAllPending() {
@@ -38,28 +38,46 @@ public class CommandNotifier {
             List<PendingCommand> toRemove = new ArrayList<>();
             
             for (PendingCommand pendingCommand : pendingCommandsMap.get(key)) {
-                if (System.currentTimeMillis() > pendingCommand.deadlineMillis()) {
-                     try {
-                        pendingCommand.clientSocket().write(ByteBuffer.wrap(RESPFormatter.NULL_BULK_STRING.getBytes()));
-                    }  catch (IOException e) {
-                        System.out.println("IOException: " + e.getMessage());
-                    }
+                if (processDeadline(pendingCommand)) {
                     toRemove.add(pendingCommand);
                     continue;
                 }
                 
                 Optional<String> deferredResult = pendingCommand.command().tryExecute();
                 if (deferredResult.isPresent()) {
-                    try {
-                        pendingCommand.clientSocket().write(ByteBuffer.wrap(deferredResult.get().getBytes()));
-                    }  catch (IOException e) {
-                        System.out.println("IOException: " + e.getMessage());
-                    }
+                    write(pendingCommand, deferredResult.get());
                     toRemove.add(pendingCommand);
                 }
             }
 
             pendingCommandsMap.get(key).removeAll(toRemove);
+        }
+    }
+
+    public void processTimeouts() {
+        for (var pendingCommands : pendingCommandsMap.values()) {
+            pendingCommands.removeIf(p -> processDeadline(p));
+        }
+        pendingCommandsMap.values().removeIf(List::isEmpty);
+    }
+
+    private boolean processDeadline(PendingCommand pendingCommand) {
+        if (isDeadlineExpired(pendingCommand.deadlineMillis())) {
+            write(pendingCommand, RESPFormatter.NULL_ARRAY);
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isDeadlineExpired(long deadlineMillis) {
+        return System.currentTimeMillis() >= deadlineMillis;
+    }
+
+    private void write(PendingCommand pendingCommand, String contentToWrite) {
+        try {
+            pendingCommand.clientSocket().write(ByteBuffer.wrap(contentToWrite.getBytes()));
+        }  catch (IOException e) {
+            System.out.println("IOException: " + e.getMessage());
         }
     }
 
