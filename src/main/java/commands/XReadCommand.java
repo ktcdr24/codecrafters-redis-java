@@ -1,7 +1,9 @@
 package commands;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import datastore.RedisDatastore;
 import datastore.RedisValue.StreamEntry;
@@ -9,6 +11,9 @@ import datastore.RedisValue.StreamId;
 import helper.RESPFormatter;
 
 public class XReadCommand implements Command {
+
+    private record StreamsCommandInput(String key, StreamId startExc) {}
+    private record StreamOutput(String key, List<Map.Entry<StreamId, StreamEntry>> streamItems) {}
 
     private final RedisDatastore datastore;
 
@@ -18,32 +23,85 @@ public class XReadCommand implements Command {
 
     @Override
     public CommandResult execute(List<String> args) {
-        String redisValue = args.get(0);
-        if (redisValue.equalsIgnoreCase("STREAMS")) {
-            List<String> streamsArgs = args.subList(1, args.size());
-            int streamArgsSize = streamsArgs.size();
-            if (streamArgsSize < 2 || streamArgsSize % 2 != 0) {
+        String subCommand = args.get(0);
+
+        if (subCommand.equalsIgnoreCase("BLOCK")) {
+            long timeoutMills = Long.parseLong(args.get(1));
+            long deadlineMillis = timeoutMills == 0 ? Long.MAX_VALUE : System.currentTimeMillis() + timeoutMills;
+            List<String> subCommmandArgs = args.subList(2, args.size());
+            return processSubCommand(subCommmandArgs, true, deadlineMillis);
+        }
+
+        return processSubCommand(args, false, 0);
+    }
+
+    private CommandResult processSubCommand(List<String> subCommmandArgs, boolean isBlocking, long deadlineMillis) {
+        String subCommand = subCommmandArgs.get(0);
+        if (subCommand.equalsIgnoreCase("STREAMS")) {
+            List<String> streamsArgs = subCommmandArgs.subList(1, subCommmandArgs.size());
+            if (streamsArgs.size() < 2 || streamsArgs.size() % 2 != 0) {
                 return new CommandResult.Immediate(RESPFormatter.formatSimpleError("WRONGARGS"));
             }
+            List<StreamsCommandInput> streamsCommandInputs = parseStreamSubCommandArgs(streamsArgs);
+            List<StreamOutput> streamOutputs = executeStreams(streamsCommandInputs);
 
-            StringBuilder toReturn = new StringBuilder();
-            toReturn.append(String.format("*%d%s", streamArgsSize/2, RESPFormatter.TERMINATOR));
-            for (int i=0; i<streamArgsSize/2; i++) {
-                String key = streamsArgs.get(i);
-                StreamId startExc = parse(streamsArgs.get(i+ streamArgsSize/2), 0L);
-                StreamId end = new StreamId(Long.MAX_VALUE, Long.MAX_VALUE);
-                List<Map.Entry<StreamId, StreamEntry>> items = datastore.getStreamInRange(key, startExc, false, end, true);
-                
-                toReturn.append(String.format("*%d%s", 2, RESPFormatter.TERMINATOR));
-                toReturn.append(RESPFormatter.formatBulkString(key));
-                toReturn.append(RESPFormatter.formatStreamArray(items));
+            if (!isBlocking) {
+                return new CommandResult.Immediate(formatOutput(streamOutputs));
             }
-            
-            return new CommandResult.Immediate(toReturn.toString());
+
+            if (streamOutputs.isEmpty()) {
+                return new CommandResult.Deferred(
+                        streamsCommandInputs.stream().map(StreamsCommandInput::key).toList(),
+                        deadlineMillis,
+                        () -> {
+                            List<StreamOutput> out = executeStreams(streamsCommandInputs);
+                            return out.isEmpty() ? Optional.empty() : Optional.of(formatOutput(out));
+                        });
+            } else {
+                return new CommandResult.Immediate(formatOutput(streamOutputs));
+            }
         }
-        return null;
+        return new CommandResult.Immediate(RESPFormatter.formatSimpleError("Expected STREAMS"));
     }
-    
+
+    private List<StreamsCommandInput> parseStreamSubCommandArgs(List<String> streamsArgs) {
+        int streamArgsSize = streamsArgs.size();
+        List<StreamsCommandInput> streamsCommandInputs = new ArrayList<>();
+        for (int i = 0; i < streamArgsSize / 2; i++) {
+            String key = streamsArgs.get(i);
+            StreamId startExc = parse(streamsArgs.get(i + streamArgsSize / 2), 0L);
+            streamsCommandInputs.add(new StreamsCommandInput(key, startExc));
+        }
+        return streamsCommandInputs;
+    }
+
+    private List<StreamOutput> executeStreams(List<StreamsCommandInput> streamsCommandInputs) {
+        List<StreamOutput> streamOutputs = new ArrayList<>();
+        for (StreamsCommandInput input : streamsCommandInputs) {
+            StreamId end = new StreamId(Long.MAX_VALUE, Long.MAX_VALUE);
+            List<Map.Entry<StreamId, StreamEntry>> items = datastore.getStreamInRange(input.key(), input.startExc(), false, end, true);
+
+            if (!items.isEmpty()) {
+                streamOutputs.add(new StreamOutput(input.key(), items));
+            }
+        }
+        return streamOutputs;
+    }
+
+    private String formatOutput(List<StreamOutput> streamOutputs) {
+        StringBuilder toReturn = new StringBuilder();
+        toReturn.append(String.format("*%d%s", streamOutputs.size(), RESPFormatter.TERMINATOR));
+        for (StreamOutput streamOutput : streamOutputs) {
+            String key = streamOutput.key();
+            List<Map.Entry<StreamId, StreamEntry>> items = streamOutput.streamItems();
+
+            toReturn.append(String.format("*%d%s", 2, RESPFormatter.TERMINATOR));
+            toReturn.append(RESPFormatter.formatBulkString(key));
+            toReturn.append(RESPFormatter.formatStreamArray(items));
+        }
+        return toReturn.toString();
+    }
+
     private StreamId parse(String arg, long defaultSeqNumber) {
         String[] parts = arg.split("-");
         if (parts.length == 1) {

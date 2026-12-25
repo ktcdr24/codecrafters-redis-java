@@ -9,7 +9,6 @@ import java.util.Locale;
 import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.CommandResult;
-import datastore.RedisDatastore;
 import helper.RESPParser;
 
 public class ClientHandler {
