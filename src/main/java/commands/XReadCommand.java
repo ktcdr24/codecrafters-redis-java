@@ -15,6 +15,8 @@ public class XReadCommand implements Command {
     private record StreamsCommandInput(String key, StreamId startExc) {}
     private record StreamOutput(String key, List<Map.Entry<StreamId, StreamEntry>> streamItems) {}
 
+    private static final String DOLLAR = "$";
+
     private final RedisDatastore datastore;
 
     public XReadCommand(RedisDatastore datastore) {
@@ -69,7 +71,14 @@ public class XReadCommand implements Command {
         List<StreamsCommandInput> streamsCommandInputs = new ArrayList<>();
         for (int i = 0; i < streamArgsSize / 2; i++) {
             String key = streamsArgs.get(i);
-            StreamId startExc = parse(streamsArgs.get(i + streamArgsSize / 2), 0L);
+            String streamIdOrDollar = streamsArgs.get(i + streamArgsSize / 2);
+
+            StreamId startExc = null;
+            if (streamIdOrDollar.equalsIgnoreCase(DOLLAR)) {
+                startExc = this.datastore.getLastStreamId(key);
+            } else {
+                startExc = parse(streamIdOrDollar, 0L);
+            }
             streamsCommandInputs.add(new StreamsCommandInput(key, startExc));
         }
         return streamsCommandInputs;
@@ -89,6 +98,10 @@ public class XReadCommand implements Command {
     }
 
     private String formatOutput(List<StreamOutput> streamOutputs) {
+        if (streamOutputs.isEmpty()) {
+            return RESPFormatter.NULL_ARRAY;
+        }
+
         StringBuilder toReturn = new StringBuilder();
         toReturn.append(String.format("*%d%s", streamOutputs.size(), RESPFormatter.TERMINATOR));
         for (StreamOutput streamOutput : streamOutputs) {

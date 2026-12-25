@@ -1,18 +1,13 @@
 package datastore;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.stream.Collector;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import datastore.RedisValue.ListValue;
 import datastore.RedisValue.NullValue;
@@ -180,6 +175,26 @@ public class RedisDatastore {
             return new StreamId(timestamp, streamValue.entries().lastKey().sequence() + 1);
         } else {
             return new StreamId(timestamp, timestamp == 0L ? 1L : 0L);
+        }
+    }
+
+    public StreamId getLastStreamId(String key) {
+        RedisValue value = get(key);
+
+        // key not in data store, return the first acceptable sequence.
+        if (value instanceof NullValue) {
+            return MIN_STREAM_ID;
+        }
+
+        if (!(value instanceof StreamValue)) {
+            throw new IllegalArgumentException("WRONGTYPE");
+        }
+
+        StreamValue streamValue = (StreamValue) value;
+        if (!streamValue.entries().isEmpty()) {
+            return streamValue.entries().lastKey();
+        } else {
+            return MIN_STREAM_ID;
         }
     }
 
