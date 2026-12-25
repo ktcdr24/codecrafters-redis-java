@@ -5,17 +5,22 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
-import java.util.stream.Stream;
 
 import datastore.RedisValue.ListValue;
+import datastore.RedisValue.NullValue;
 import datastore.RedisValue.StreamEntry;
 import datastore.RedisValue.StreamId;
 import datastore.RedisValue.StreamValue;
 import datastore.RedisValue.StringValue;
 
 public class RedisDatastore {
+
+    public static final RedisValue NULL_VALUE = new NullValue();
+
+    public static final StreamId MIN_STREAM_ID = new StreamId(0, 0);
 
     record Entry(RedisValue value, long expiresAtMills) {}
     
@@ -37,7 +42,7 @@ public class RedisDatastore {
         RedisValue value = get(key);
 
         return switch (value) {
-            case null -> null;
+            case NullValue _ -> null;
             case StringValue s -> s.value();
             case ListValue _ -> throw new IllegalArgumentException("WRONGTYPE");
             case StreamValue _ -> throw new IllegalArgumentException("WRONGTYPE");
@@ -74,7 +79,7 @@ public class RedisDatastore {
     public List<String> getInRange(String key, int startInc, int endInc) {
         RedisValue value = get(key);
 
-        if (value == null) {
+        if (value == NULL_VALUE) {
             return List.of();
         }
 
@@ -98,7 +103,7 @@ public class RedisDatastore {
     public List<String> removeFirstN(String key, int n) {
         RedisValue value = get(key);
         
-        if (value == null) {
+        if (value == NULL_VALUE) {
             return null;
         }
 
@@ -123,7 +128,7 @@ public class RedisDatastore {
     public int getSize(String key) {
         RedisValue value = get(key);
         return switch (value) {
-            case null -> 0;
+            case NullValue _ -> 0;
             case StringValue _ -> throw new IllegalArgumentException("WRONGTYPE");
             case ListValue l -> l.values().size();
             case StreamValue _ -> throw new IllegalArgumentException("WRONGTYPE");
@@ -131,7 +136,11 @@ public class RedisDatastore {
     }
 
     public String addToStream(String key, StreamId streamId, StreamEntry streamEntry) {
-        processExpired(key);
+        if (streamId.compareTo(MIN_STREAM_ID) <= 0) {
+            throw new IllegalArgumentException("ERR The ID specified in XADD must be greater than 0-0");
+        }
+    
+        processExpired(key);        
         Entry entry = datastore.computeIfAbsent(key, k -> new Entry(new StreamValue(new TreeMap<>()), 0));
 
         RedisValue value = entry.value();
@@ -140,28 +149,28 @@ public class RedisDatastore {
         }
 
         StreamValue streamValue = (StreamValue) value;
+        NavigableMap<StreamId, StreamEntry> entries = streamValue.entries();
+        if (!entries.isEmpty() && streamId.compareTo(entries.lastKey()) <= 0) {
+            throw new IllegalArgumentException("ERR The ID specified in XADD is equal or smaller than the target stream top item");
+        }
+
         streamValue.entries().put(streamId, streamEntry);
         return streamId.toString();
     }
 
     public String getType(String key) {
         RedisValue value = get(key);
-        return switch (value) {
-            case null -> "none";
-            case StringValue _ -> "string";
-            case ListValue _ -> "list";
-            case StreamValue _ -> "stream";
-        };
+        return value.getType();
     }
 
     public boolean exists(String key) {
-        return get(key) != null;
+        return get(key) != NULL_VALUE;
     }
 
     private RedisValue get(String key) {
         processExpired(key);
         Entry entry = datastore.get(key);
-        return entry == null ? null : entry.value();
+        return entry == null ? NULL_VALUE : entry.value();
     }
 
     private void processExpired(String key) {

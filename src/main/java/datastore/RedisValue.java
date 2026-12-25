@@ -5,10 +5,33 @@ import java.util.Map;
 import java.util.NavigableMap;
 
 public sealed interface RedisValue {
-    
-    record StringValue(String value) implements RedisValue {}
 
-    record ListValue(LinkedList<String> values) implements RedisValue {}
+    record NullValue() implements RedisValue {
+
+        @Override
+        public String getType() {
+            return "none";
+        }
+
+    }
+    
+    record StringValue(String value) implements RedisValue {
+
+        @Override
+        public String getType() {
+            return "string";
+        }
+
+    }
+
+    record ListValue(LinkedList<String> values) implements RedisValue {
+
+        @Override
+        public String getType() {
+            return "list";
+        }
+
+    }
 
     record StreamId(long timestamp, long sequence) implements Comparable<StreamId> {
         public static StreamId parse(String id) {
@@ -31,6 +54,15 @@ public sealed interface RedisValue {
 
     record StreamEntry(Map<String, String> kvMap) {} 
 
-    record StreamValue(NavigableMap<StreamId, StreamEntry> entries) implements RedisValue {}
+    record StreamValue(NavigableMap<StreamId, StreamEntry> entries) implements RedisValue {
+
+        @Override
+        public String getType() {
+            return "stream";
+        }
+    
+    }
+
+    public String getType();
 
 }

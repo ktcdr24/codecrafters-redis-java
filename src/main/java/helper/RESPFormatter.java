@@ -51,5 +51,9 @@ public class RESPFormatter {
 
         return toReturn.toString();
     }
+
+    public static String formatSimpleError(String errorString) {
+        return String.format("-%s%s", errorString, TERMINATOR);
+    }
     
 }

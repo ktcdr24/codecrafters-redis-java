@@ -27,8 +27,12 @@ public class XAddCommand implements Command {
         }
         StreamEntry streamEntry = new StreamEntry(kvMap);
 
-        String response = datastore.addToStream(key, streamId, streamEntry);
-        return new CommandResult.Immediate(RESPFormatter.formatBulkString(response));
+        try {
+            String response = datastore.addToStream(key, streamId, streamEntry);
+            return new CommandResult.Immediate(RESPFormatter.formatBulkString(response));
+        } catch (IllegalArgumentException e) {
+            return new CommandResult.Immediate(RESPFormatter.formatSimpleError(e.getMessage()));
+        }
     }
     
 }
