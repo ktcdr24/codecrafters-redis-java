@@ -28,7 +28,9 @@ public class XAddCommand implements Command {
             String[] parts = args.get(1).split("-");
 
             if (parts.length == 1 && parts[0].equalsIgnoreCase("*")) {
-                // generate full
+                // if streamId is *, use Unix time in milliseconds as timestamp 
+                Long timestamp = System.currentTimeMillis();
+                streamId = datastore.getNextStreamId(key, timestamp);
             } else if (parts.length == 2 && parts[1].equalsIgnoreCase("*")) {
                 // generate next sequence number
                 Long timestamp = Long.parseLong(parts[0]);
@@ -51,7 +53,7 @@ public class XAddCommand implements Command {
     }
 
     private void validateArgs(List<String> args) {
-        if (args.size() < 4) {
+        if (args.size() < 4 || args.size() % 2 != 0) {
             throw new IllegalArgumentException("XADD requires atleast 4 params");
         }
 
