@@ -227,8 +227,8 @@ public class RedisDatastore {
         long l = value == null ? 0L : Long.parseLong(value);
         long newValue = Math.incrementExact(l);
 
-        Optional<Long> expiresAtMills = value == null ? Optional.empty() : Optional.of(datastore.get(key).expiresAtMills());
-        setString(key, Long.toString(newValue), expiresAtMills);
+        long expiresAtMills = value == null ? 0L : datastore.get(key).expiresAtMills();
+        setString(key, Long.toString(newValue), expiresAtMills == 0L ? Optional.empty() : Optional.of(expiresAtMills));
         return newValue;
     }
 
