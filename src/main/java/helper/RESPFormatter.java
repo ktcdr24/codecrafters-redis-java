@@ -1,6 +1,11 @@
 package helper;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+
+import datastore.RedisValue.StreamEntry;
+import datastore.RedisValue.StreamId;
 
 public class RESPFormatter {
 
@@ -47,6 +52,33 @@ public class RESPFormatter {
         toReturn.append(String.format("*%d%s", size, TERMINATOR));
         for (String value : values) {
             toReturn.append(formatBulkString(value));
+        }
+
+        return toReturn.toString();
+    }
+
+    public static String formatStreamArray(List<Map.Entry<StreamId, StreamEntry>> values) {
+        if (values == null) {
+            return NULL_ARRAY;
+        }
+        
+        if (values.isEmpty()) {
+            return EMPTY_ARRAY;
+        }
+
+        StringBuilder toReturn = new StringBuilder();
+
+        toReturn.append(String.format("*%d%s",  values.size(), TERMINATOR));
+        for (Map.Entry<StreamId, StreamEntry> entry : values) {
+            List<String> itemsinKvMap = new ArrayList<>();
+            for (Map.Entry<String, String> kvMapEntry : entry.getValue().kvMap().entrySet()) {
+                itemsinKvMap.add(kvMapEntry.getKey());
+                itemsinKvMap.add(kvMapEntry.getValue());
+            }
+            
+            toReturn.append(String.format("*2%s", TERMINATOR));
+            toReturn.append(formatBulkString(entry.getKey().toString()));
+            toReturn.append(formatArray(itemsinKvMap));
         }
 
         return toReturn.toString();

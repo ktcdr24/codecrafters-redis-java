@@ -19,7 +19,7 @@ public class LRangeCommand implements Command {
         int startIndex = Integer.parseInt(args.get(1));
         int stopIndexInc = Integer.parseInt(args.get(2));
 
-        List<String> values = datastore.getInRange(key, startIndex, stopIndexInc);
+        List<String> values = datastore.getListInRange(key, startIndex, stopIndexInc);
         return new CommandResult.Immediate(RESPFormatter.formatArray(values));
     }
     

@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import datastore.RedisValue.ListValue;
 import datastore.RedisValue.NullValue;
@@ -80,7 +81,7 @@ public class RedisDatastore {
         throw new IllegalArgumentException("WRONGTYPE");
     }
 
-    public List<String> getInRange(String key, int startInc, int endInc) {
+    public List<String> getListInRange(String key, int startInc, int endInc) {
         RedisValue value = get(key);
 
         if (value == NULL_VALUE) {
@@ -180,6 +181,29 @@ public class RedisDatastore {
         } else {
             return new StreamId(timestamp, timestamp == 0L ? 1L : 0L);
         }
+    }
+
+    public List<Map.Entry<StreamId, StreamEntry>> getStreamInRange(String key, StreamId startInc, StreamId endInc) {
+        if (startInc.compareTo(endInc) > 0) {
+            return List.of();
+        }
+
+        RedisValue value = get(key);
+        if (value instanceof NullValue) {
+            return List.of();
+        }
+
+        if (!(value instanceof StreamValue)) {
+            throw new IllegalArgumentException("WRONGTYPE");
+        }
+        
+        StreamValue streamValue = (StreamValue) value;
+        return streamValue.entries()
+            .subMap(startInc, true, endInc, true)
+            .entrySet()
+            .stream()
+            .map(Map.Entry::copyOf)
+            .toList();
     }
 
     public String getType(String key) {
