@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 import datastore.RedisValue.ListValue;
 import datastore.RedisValue.NullValue;
@@ -219,6 +220,16 @@ public class RedisDatastore {
             .stream()
             .map(Map.Entry::copyOf)
             .toList();
+    }
+
+    public long increment(String key) {
+        String value = getString(key);
+        long l = value == null ? 0L : Long.parseLong(value);
+        long newValue = Math.incrementExact(l);
+
+        Optional<Long> expiresAtMills = value == null ? Optional.empty() : Optional.of(datastore.get(key).expiresAtMills());
+        setString(key, Long.toString(newValue), expiresAtMills);
+        return newValue;
     }
 
     public String getType(String key) {

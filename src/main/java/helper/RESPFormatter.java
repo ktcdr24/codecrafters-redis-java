@@ -23,6 +23,10 @@ public class RESPFormatter {
         return String.format(":%d%s", value, TERMINATOR);
     }
 
+    public static String formatLong(long value) {
+        return String.format(":%d%s", value, TERMINATOR);
+    }
+
     public static String formatSimpleString(String value) {
         if (value == null) {
             return NULL_SIMPLE_STRING;

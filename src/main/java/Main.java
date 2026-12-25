@@ -11,6 +11,7 @@ import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.EchoCommand;
 import commands.GetCommand;
+import commands.IncrCommand;
 import commands.LLenCommand;
 import commands.LPopCommand;
 import commands.LPushCommand;
@@ -50,6 +51,7 @@ public class Main {
         commandRegistry.register("XADD", new XAddCommand(datastore));
         commandRegistry.register("XRANGE", new XRangeCommand(datastore));
         commandRegistry.register("XREAD", new XReadCommand(datastore));
+        commandRegistry.register("INCR", new IncrCommand(datastore));
 
         CommandNotifier notifier = new CommandNotifier();
 
