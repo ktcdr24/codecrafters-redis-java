@@ -1,6 +1,7 @@
 package datastore;
 
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 
@@ -34,10 +35,8 @@ public sealed interface RedisValue {
     }
 
     record StreamId(long timestamp, long sequence) implements Comparable<StreamId> {
-        public static StreamId parse(String id) {
-            String[] parts = id.split("-");
-            return new StreamId(Long.parseLong(parts[0]), Long.parseLong(parts[1]));
-        }
+
+        public static final List<String> STREAM_ID_REGEX_PATTERNS = List.of("\\*", "[0-9]+-\\*", "[0-9]+-[0-9]+");
 
         @Override
         public String toString() {
