@@ -21,6 +21,7 @@ import commands.SetCommand;
 import commands.TypeCommand;
 import commands.XAddCommand;
 import commands.XRangeCommand;
+import commands.XReadCommand;
 import datastore.RedisDatastore;
 
 public class Main {
@@ -48,6 +49,7 @@ public class Main {
         commandRegistry.register("TYPE", new TypeCommand(datastore));
         commandRegistry.register("XADD", new XAddCommand(datastore));
         commandRegistry.register("XRANGE", new XRangeCommand(datastore));
+        commandRegistry.register("XREAD", new XReadCommand(datastore));
 
         CommandNotifier notifier = new CommandNotifier();
 

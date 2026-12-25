@@ -183,8 +183,8 @@ public class RedisDatastore {
         }
     }
 
-    public List<Map.Entry<StreamId, StreamEntry>> getStreamInRange(String key, StreamId startInc, StreamId endInc) {
-        if (startInc.compareTo(endInc) > 0) {
+    public List<Map.Entry<StreamId, StreamEntry>> getStreamInRange(String key, StreamId start, boolean startInc, StreamId end, boolean endInc) {
+        if (start.compareTo(end) > 0) {
             return List.of();
         }
 
@@ -196,10 +196,10 @@ public class RedisDatastore {
         if (!(value instanceof StreamValue)) {
             throw new IllegalArgumentException("WRONGTYPE");
         }
-        
+
         StreamValue streamValue = (StreamValue) value;
         return streamValue.entries()
-            .subMap(startInc, true, endInc, true)
+            .subMap(start, startInc, end, endInc)
             .entrySet()
             .stream()
             .map(Map.Entry::copyOf)

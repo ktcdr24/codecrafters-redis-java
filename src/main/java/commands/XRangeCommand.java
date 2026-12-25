@@ -30,7 +30,7 @@ public class XRangeCommand implements Command {
             new StreamId(Long.MAX_VALUE, Long.MAX_VALUE) : 
             parse(endIncString, Long.MAX_VALUE);
 
-        List<Map.Entry<StreamId, StreamEntry>> itemsInRange =  datastore.getStreamInRange(key, startInc, endInc);
+        List<Map.Entry<StreamId, StreamEntry>> itemsInRange =  datastore.getStreamInRange(key, startInc, true, endInc, true);
         return new CommandResult.Immediate(RESPFormatter.formatStreamArray(itemsInRange));
     }
 
