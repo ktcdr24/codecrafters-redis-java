@@ -6,14 +6,15 @@ import java.nio.channels.SocketChannel;
 import java.util.List;
 import java.util.Locale;
 
+import channel.ChannelManager;
 import commands.Command;
 import commands.Command.ClientContext;
 import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.CommandResult;
-import commands.TransactionCommand;
 import commands.transaction.LockValidator;
 import commands.transaction.TransactionAbortedException;
+import commands.transaction.TransactionCommand;
 import datastore.RedisDatastore;
 import resp.RespParser;
 import resp.RespValue.RespSimpleError;
@@ -26,15 +27,18 @@ public class ClientHandler {
     private final CommandRegistry commandRegistry;
     private final CommandNotifier notifier;
     private final LockValidator lockValidator;
+    private final ChannelManager channelManager;
     private final RespParser respParser = new RespParser();
     private final ByteBuffer input = ByteBuffer.allocate(1024);
     private Transaction transaction = null;
 
-    public ClientHandler(SocketChannel clientSocket, CommandRegistry commandRegistry, CommandNotifier notifier, RedisDatastore datastore) {
+    public ClientHandler(SocketChannel clientSocket, CommandRegistry commandRegistry, CommandNotifier notifier, 
+        RedisDatastore datastore, ChannelManager channelManager) {
         this.clientSocket = clientSocket;
         this.commandRegistry = commandRegistry;
         this.notifier = notifier;
         this.lockValidator = new LockValidator(datastore);
+        this.channelManager = channelManager;
     }
 
     public void handleClient() {
@@ -59,6 +63,7 @@ public class ClientHandler {
         }
     }
 
+    //---- Transaction related functions
     public void registerLock(String key, Long version) {
         lockValidator.register(key, version);
     }
@@ -95,6 +100,13 @@ public class ClientHandler {
         notifier.executeAllPending();
         return results;
     }
+    //----
+
+    //---- Subscription related functions 
+    public int addSubscription(String channelName) {
+        return channelManager.addSubscription(channelName, this);
+    }
+    //----
 
     private void processCommands() {
         input.flip();

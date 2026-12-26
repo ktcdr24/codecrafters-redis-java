@@ -1,9 +1,12 @@
-package commands;
+package commands.subscriptions;
 
 import java.util.List;
 
-public abstract class TransactionCommand implements Command {
+import commands.Command;
+import commands.CommandResult;
 
+public abstract class SubscriptionCommand implements Command {
+    
     @Override
     public CommandResult execute(List<String> args) {
         throw new UnsupportedOperationException("Unimplemented method 'execute'");

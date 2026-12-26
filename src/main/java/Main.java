@@ -5,6 +5,7 @@ import java.nio.channels.Selector;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 
+import channel.ChannelManager;
 import client.ClientHandler;
 import commands.BLPopCommand;
 import commands.CommandNotifier;
@@ -23,6 +24,7 @@ import commands.TypeCommand;
 import commands.XAddCommand;
 import commands.XRangeCommand;
 import commands.XReadCommand;
+import commands.subscriptions.SubscribeCommand;
 import commands.transaction.DiscardCommand;
 import commands.transaction.ExecCommand;
 import commands.transaction.MultiCommand;
@@ -62,8 +64,10 @@ public class Main {
         commandRegistry.register("DISCARD", new DiscardCommand());
         commandRegistry.register("WATCH", new WatchCommand(datastore));
         commandRegistry.register("UNWATCH", new UnwatchCommand());
+        commandRegistry.register("SUBSCRIBE", new SubscribeCommand());
 
         CommandNotifier notifier = new CommandNotifier();
+        ChannelManager channelManager = new ChannelManager();
 
         try {
             Selector selector = Selector.open();
@@ -85,7 +89,7 @@ public class Main {
                     itertor.remove();
 
                     if (key.isAcceptable()) {
-                        acceptClient(server, selector, commandRegistry, notifier, datastore);
+                        acceptClient(server, selector, commandRegistry, notifier, datastore, channelManager);
                     }
                     
                     if (key.isReadable()) {
@@ -102,13 +106,14 @@ public class Main {
     }
 
     static void acceptClient(ServerSocketChannel server, Selector selector, 
-        CommandRegistry commandRegistry, CommandNotifier notifier, RedisDatastore datastore
+        CommandRegistry commandRegistry, CommandNotifier notifier, RedisDatastore datastore, 
+        ChannelManager channelManager
     ) throws IOException {
         SocketChannel client = server.accept();
 
         if (client != null) {
             client.configureBlocking(false);
-            client.register(selector, SelectionKey.OP_READ, new ClientHandler(client, commandRegistry, notifier, datastore));
+            client.register(selector, SelectionKey.OP_READ, new ClientHandler(client, commandRegistry, notifier, datastore, channelManager));
         }
     }
 }
