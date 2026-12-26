@@ -12,6 +12,7 @@ import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.CommandResult;
 import commands.TransactionCommand;
+import commands.WatchCommand;
 import resp.RespParser;
 import resp.RespValue.RespSimpleError;
 import resp.RespValue.RespSimpleString;
@@ -90,7 +91,7 @@ public class ClientHandler {
             }
 
             // Transaciton based commands should always be executed, regardless of transaction
-            if (hasActiveTransaction() && !(command instanceof TransactionCommand)) {
+            if (hasActiveTransaction() && !(command instanceof TransactionCommand || command instanceof WatchCommand)) {
                 transaction.add(command, commandArgs);
                 sendResponse(new RespSimpleString("QUEUED").format());
                 return;
