@@ -1,9 +1,11 @@
-package commands;
+package commands.streams;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import commands.Command;
+import commands.CommandResult;
 import datastore.RedisDatastore;
 import datastore.RedisValue.StreamEntry;
 import datastore.RedisValue.StreamId;
@@ -18,7 +20,7 @@ public class XAddCommand implements Command {
     }
 
     @Override
-    public CommandResult execute(List<String> args) {
+    public CommandResult execute(List<String> args, ClientContext clientContext) {
         try {
             validateArgs(args);
             String key = args.get(0);

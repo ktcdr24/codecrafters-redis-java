@@ -124,14 +124,15 @@ public class ClientHandler {
                 return;
             }
 
+            Command.ClientContext context = new ClientContext(this);
+
             // Transaciton based commands should always be executed, regardless of transaction
             if (hasActiveTransaction() && !(command instanceof TransactionCommand)) {
-                transaction.add(command, commandArgs);
+                transaction.add(command, commandArgs, context);
                 sendResponse(new RespSimpleString("QUEUED").format());
                 return;
             }
 
-            Command.ClientContext context = new ClientContext(this);
             CommandResult result = command.execute(commandArgs, context);
             
             switch (result) {

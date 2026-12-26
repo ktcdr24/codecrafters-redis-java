@@ -1,7 +1,9 @@
-package commands;
+package commands.common;
 
 import java.util.List;
 
+import commands.Command;
+import commands.CommandResult;
 import datastore.RedisDatastore;
 import resp.RespFormatter;
 
@@ -14,7 +16,7 @@ public class TypeCommand implements Command {
     }
 
     @Override
-    public CommandResult execute(List<String> args) {
+    public CommandResult execute(List<String> args, ClientContext clientContext) {
         String key = args.get(0);
 
         return new CommandResult.Immediate(RespFormatter.formatSimpleString(datastore.getType(key)));

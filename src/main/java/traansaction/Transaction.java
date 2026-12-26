@@ -10,22 +10,22 @@ import commands.CommandResult;
 
 public class Transaction  {
 
-    record QueuedCommand(Command command, List<String> commandArgs) {}
+    record QueuedCommand(Command command, List<String> commandArgs, Command.ClientContext clientContext) {}
     
     private final Queue<QueuedCommand> commandsQ = new ArrayDeque<>();
 
     public Transaction() {
     }
 
-    public void add(Command command, List<String> commandArgs) {
-        commandsQ.offer(new QueuedCommand(command, commandArgs));
+    public void add(Command command, List<String> commandArgs, Command.ClientContext clientContext) {
+        commandsQ.offer(new QueuedCommand(command, commandArgs, clientContext));
     }
 
     public List<CommandResult> execute() {
         List<CommandResult> results = new ArrayList<>();
         while (!commandsQ.isEmpty()) {
             QueuedCommand queuedCommand = commandsQ.poll();
-            results.add(queuedCommand.command().execute(queuedCommand.commandArgs()));
+            results.add(queuedCommand.command().execute(queuedCommand.commandArgs(), queuedCommand.clientContext()));
         }
         return results;
     }

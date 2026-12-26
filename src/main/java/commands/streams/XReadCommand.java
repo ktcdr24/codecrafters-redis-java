@@ -1,10 +1,12 @@
-package commands;
+package commands.streams;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import commands.Command;
+import commands.CommandResult;
 import datastore.RedisDatastore;
 import datastore.RedisValue.StreamEntry;
 import datastore.RedisValue.StreamId;
@@ -24,7 +26,7 @@ public class XReadCommand implements Command {
     }
 
     @Override
-    public CommandResult execute(List<String> args) {
+    public CommandResult execute(List<String> args, ClientContext clientContext) {
         String subCommand = args.get(0);
 
         if (subCommand.equalsIgnoreCase("BLOCK")) {

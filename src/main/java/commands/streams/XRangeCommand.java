@@ -1,8 +1,10 @@
-package commands;
+package commands.streams;
 
 import java.util.List;
 import java.util.Map;
 
+import commands.Command;
+import commands.CommandResult;
 import datastore.RedisDatastore;
 import datastore.RedisValue.StreamEntry;
 import datastore.RedisValue.StreamId;
@@ -17,7 +19,7 @@ public class XRangeCommand implements Command {
     }
 
     @Override
-    public CommandResult execute(List<String> args) {
+    public CommandResult execute(List<String> args, ClientContext clientContext) {
         String key = args.get(0);
 
         String startIncString = args.get(1);        
