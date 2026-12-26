@@ -20,6 +20,7 @@ import commands.PingCommand;
 import commands.RPushCommand;
 import commands.SetCommand;
 import commands.TypeCommand;
+import commands.WatchCommand;
 import commands.XAddCommand;
 import commands.XRangeCommand;
 import commands.XReadCommand;
@@ -58,6 +59,7 @@ public class Main {
         commandRegistry.register("MULTI", new MultiCommand());
         commandRegistry.register("EXEC", new ExecCommand());
         commandRegistry.register("DISCARD", new DiscardCommand());
+        commandRegistry.register("WATCH", new WatchCommand());
 
         CommandNotifier notifier = new CommandNotifier();
 
