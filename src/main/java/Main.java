@@ -10,6 +10,7 @@ import commands.BLPopCommand;
 import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.EchoCommand;
+import commands.ExecCommand;
 import commands.GetCommand;
 import commands.IncrCommand;
 import commands.LLenCommand;
@@ -54,6 +55,7 @@ public class Main {
         commandRegistry.register("XREAD", new XReadCommand(datastore));
         commandRegistry.register("INCR", new IncrCommand(datastore));
         commandRegistry.register("MULTI", new MultiCommand());
+        commandRegistry.register("EXEC", new ExecCommand());
 
         CommandNotifier notifier = new CommandNotifier();
 

@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
-import java.util.stream.Stream;
 
 import datastore.RedisValue.ListValue;
 import datastore.RedisValue.NullValue;

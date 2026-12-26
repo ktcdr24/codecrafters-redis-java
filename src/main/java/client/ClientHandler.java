@@ -6,12 +6,15 @@ import java.nio.channels.SocketChannel;
 import java.util.List;
 import java.util.Locale;
 
-import commands.Command.ClientContext;
 import commands.Command;
+import commands.Command.ClientContext;
 import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.CommandResult;
+import commands.ExecCommand;
+import commands.MultiCommand;
 import resp.RespParser;
+import resp.RespValue.RespSimpleString;
 import traansaction.Transaction;
 
 public class ClientHandler {
@@ -59,14 +62,32 @@ public class ClientHandler {
         return transaction != null;
     }
 
+    public List<CommandResult> executeTransaction() {
+        Transaction current = transaction;
+        transaction = null;
+
+        List<CommandResult> results = current.execute();
+        notifier.executeAllPending();
+        return results;
+    }
+
     private void processCommands() {
         input.flip();
         try {
             List<String> commandList = this.respParser.parse(input);
-            String command = commandList.get(0);
-            List<String> args = commandList.subList(1, commandList.size());
+            String commandString = commandList.get(0);
+            Command command = commandRegistry.get(commandString.toUpperCase(Locale.ROOT));
+            List<String> commandArgs = commandList.subList(1, commandList.size());
+
+            // EXEC and MULTI commands should always be executed, regardless of transaction
+            if (hasActiveTransaction() && !(command instanceof ExecCommand || command instanceof MultiCommand)) {
+                transaction.add(command, commandArgs);
+                sendResponse(new RespSimpleString("QUEUED").format());
+                return;
+            }
+
             Command.ClientContext context = new ClientContext(this);
-            CommandResult result = commandRegistry.get(command.toUpperCase(Locale.ROOT)).execute(args, context);
+            CommandResult result = command.execute(commandArgs, context);
             
             switch (result) {
                 case CommandResult.Immediate immediate -> {

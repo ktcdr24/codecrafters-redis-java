@@ -18,6 +18,7 @@ public class MultiCommand implements Command {
             return new CommandResult.Immediate(new RespSimpleError("ERR Transaction already started").format());    
         }
 
+        context.client().beginTransaction();
         return new CommandResult.Immediate(new RespSimpleString("OK").format());
     }
 
