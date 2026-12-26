@@ -120,6 +120,10 @@ public class ClientHandler {
         return clientSubscriptions.subscribe(channelName);
     }
 
+    public boolean inSubscribeMode() {
+        return this.inSubscribeMode;
+    }
+
     public void enterSubscribeMode() {
         this.inSubscribeMode = true;
     }
