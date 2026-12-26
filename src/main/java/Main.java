@@ -20,13 +20,14 @@ import commands.PingCommand;
 import commands.RPushCommand;
 import commands.SetCommand;
 import commands.TypeCommand;
-import commands.WatchCommand;
 import commands.XAddCommand;
 import commands.XRangeCommand;
 import commands.XReadCommand;
 import commands.transaction.DiscardCommand;
 import commands.transaction.ExecCommand;
+import commands.transaction.LockValidator;
 import commands.transaction.MultiCommand;
+import commands.transaction.WatchCommand;
 import datastore.RedisDatastore;
 
 public class Main {
@@ -59,7 +60,7 @@ public class Main {
         commandRegistry.register("MULTI", new MultiCommand());
         commandRegistry.register("EXEC", new ExecCommand());
         commandRegistry.register("DISCARD", new DiscardCommand());
-        commandRegistry.register("WATCH", new WatchCommand());
+        commandRegistry.register("WATCH", new WatchCommand(datastore));
 
         CommandNotifier notifier = new CommandNotifier();
 
@@ -83,7 +84,7 @@ public class Main {
                     itertor.remove();
 
                     if (key.isAcceptable()) {
-                        acceptClient(server, selector, commandRegistry, notifier);
+                        acceptClient(server, selector, commandRegistry, notifier, datastore);
                     }
                     
                     if (key.isReadable()) {
@@ -99,12 +100,14 @@ public class Main {
         }
     }
 
-    static void acceptClient(ServerSocketChannel server, Selector selector, CommandRegistry commandRegistry, CommandNotifier notifier) throws IOException {
+    static void acceptClient(ServerSocketChannel server, Selector selector, 
+        CommandRegistry commandRegistry, CommandNotifier notifier, RedisDatastore datastore
+    ) throws IOException {
         SocketChannel client = server.accept();
 
         if (client != null) {
             client.configureBlocking(false);
-            client.register(selector, SelectionKey.OP_READ, new ClientHandler(client, commandRegistry, notifier));
+            client.register(selector, SelectionKey.OP_READ, new ClientHandler(client, commandRegistry, notifier, datastore));
         }
     }
 }

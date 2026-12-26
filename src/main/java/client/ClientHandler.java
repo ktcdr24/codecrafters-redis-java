@@ -12,8 +12,11 @@ import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.CommandResult;
 import commands.TransactionCommand;
-import commands.WatchCommand;
+import commands.transaction.LockValidator;
+import commands.transaction.TransactionAbortedException;
+import datastore.RedisDatastore;
 import resp.RespParser;
+import resp.RespValue.RespArray;
 import resp.RespValue.RespSimpleError;
 import resp.RespValue.RespSimpleString;
 import traansaction.Transaction;
@@ -23,14 +26,16 @@ public class ClientHandler {
     private final SocketChannel clientSocket;
     private final CommandRegistry commandRegistry;
     private final CommandNotifier notifier;
+    private final LockValidator lockValidator;
     private final RespParser respParser = new RespParser();
     private final ByteBuffer input = ByteBuffer.allocate(1024);
     private Transaction transaction = null;
 
-    public ClientHandler(SocketChannel clientSocket, CommandRegistry commandRegistry, CommandNotifier notifier) {
+    public ClientHandler(SocketChannel clientSocket, CommandRegistry commandRegistry, CommandNotifier notifier, RedisDatastore datastore) {
         this.clientSocket = clientSocket;
         this.commandRegistry = commandRegistry;
         this.notifier = notifier;
+        this.lockValidator = new LockValidator(datastore);
     }
 
     public void handleClient() {
@@ -55,21 +60,33 @@ public class ClientHandler {
         }
     }
 
+    public void registerLock(String key, Long version) {
+        lockValidator.register(key, version);
+    }
+
     public void beginTransaction() {
         transaction = new Transaction();
     }
 
     public void discardTransaction() {
         transaction = null;
+        lockValidator.clear();
     }
 
     public boolean hasActiveTransaction() {
         return transaction != null;
     }
 
-    public List<CommandResult> executeTransaction() {
+    public List<CommandResult> executeTransaction() throws TransactionAbortedException {
         Transaction current = transaction;
         transaction = null;
+
+        boolean isLockValid = !lockValidator.validateLocks();
+        lockValidator.clear();
+
+        if (!isLockValid) {
+            throw new TransactionAbortedException();
+        }
 
         List<CommandResult> results = current.execute();
         notifier.executeAllPending();
@@ -91,7 +108,7 @@ public class ClientHandler {
             }
 
             // Transaciton based commands should always be executed, regardless of transaction
-            if (hasActiveTransaction() && !(command instanceof TransactionCommand || command instanceof WatchCommand)) {
+            if (hasActiveTransaction() && !(command instanceof TransactionCommand)) {
                 transaction.add(command, commandArgs);
                 sendResponse(new RespSimpleString("QUEUED").format());
                 return;

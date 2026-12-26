@@ -25,16 +25,25 @@ public class RedisDatastore {
     record Entry(RedisValue value, long expiresAtMills) {}
     
     private final Map<String, Entry> datastore;
+    private final Map<String, Long> keyToVersionMap;
 
     public RedisDatastore() {
         this.datastore = new HashMap<>();
+        this.keyToVersionMap = new HashMap<>();
+    }
+
+    public long getKeyVersion(String key) {
+        processExpired(key);
+        return keyToVersionMap.getOrDefault(key, 0L);
     }
 
     public void setString(String key, String value, Optional<Long> expiryMills) {
         if (expiryMills.isPresent()) {
             this.datastore.put(key, new Entry(new StringValue(value), System.currentTimeMillis() + expiryMills.get()));
+            keyChanged(key);
         } else {
             this.datastore.put(key, new Entry(new StringValue(value), 0L));
+            keyChanged(key);
         }
     }
 
@@ -57,6 +66,7 @@ public class RedisDatastore {
             for (String value : values) {
                 list.values().addFirst(value);
             }
+            keyChanged(key);
             return list.values().size();
         }
 
@@ -70,6 +80,7 @@ public class RedisDatastore {
         if (entry.value() instanceof ListValue) {
             ListValue list = (ListValue) entry.value(); 
             list.values().addAll(values);
+            keyChanged(key);
             return list.values().size();
         }
 
@@ -119,6 +130,10 @@ public class RedisDatastore {
             remaining--;
         }
 
+        if (!removed.isEmpty()) {
+            keyChanged(key);
+        }
+
         if (listValue.values().isEmpty()) {
             datastore.remove(key);
         }
@@ -155,6 +170,7 @@ public class RedisDatastore {
         }
 
         streamValue.entries().put(streamId, streamEntry);
+        keyChanged(key);
         return streamId.toString();
     }
 
@@ -254,11 +270,18 @@ public class RedisDatastore {
 
         if (isExpired(entry.expiresAtMills())) {
             datastore.remove(key);
+            keyChanged(key);
         }
     }
 
     private boolean isExpired(long expiresAtMills) {
         return expiresAtMills != 0L && System.currentTimeMillis() >= expiresAtMills;
+    }
+
+    private void keyChanged(String key) {
+        long currentVersion = keyToVersionMap.computeIfAbsent(key, k -> 0L);
+        long newVersion = Math.incrementExact(currentVersion);
+        keyToVersionMap.put(key, newVersion);
     }
 
 }
