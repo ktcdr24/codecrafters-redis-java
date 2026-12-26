@@ -16,7 +16,6 @@ import commands.transaction.LockValidator;
 import commands.transaction.TransactionAbortedException;
 import datastore.RedisDatastore;
 import resp.RespParser;
-import resp.RespValue.RespArray;
 import resp.RespValue.RespSimpleError;
 import resp.RespValue.RespSimpleString;
 import traansaction.Transaction;
@@ -62,6 +61,10 @@ public class ClientHandler {
 
     public void registerLock(String key, Long version) {
         lockValidator.register(key, version);
+    }
+
+    public void clearLocks() {
+        lockValidator.clear();
     }
 
     public void beginTransaction() {

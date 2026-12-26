@@ -25,8 +25,8 @@ import commands.XRangeCommand;
 import commands.XReadCommand;
 import commands.transaction.DiscardCommand;
 import commands.transaction.ExecCommand;
-import commands.transaction.LockValidator;
 import commands.transaction.MultiCommand;
+import commands.transaction.UnwatchCommand;
 import commands.transaction.WatchCommand;
 import datastore.RedisDatastore;
 
@@ -61,6 +61,7 @@ public class Main {
         commandRegistry.register("EXEC", new ExecCommand());
         commandRegistry.register("DISCARD", new DiscardCommand());
         commandRegistry.register("WATCH", new WatchCommand(datastore));
+        commandRegistry.register("UNWATCH", new UnwatchCommand());
 
         CommandNotifier notifier = new CommandNotifier();
 

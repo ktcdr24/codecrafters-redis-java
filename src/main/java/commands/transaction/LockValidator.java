@@ -15,13 +15,13 @@ public class LockValidator {
     }
 
     public void register(String key, Long version) {
-        keyToLockedVersionMap.put(key, version);
+        keyToLockedVersionMap.putIfAbsent(key, version);
     }
 
     public boolean validateLocks() {
         return keyToLockedVersionMap.entrySet().stream()
             .anyMatch(entry -> {
-                Long currentVersion = datastore.getKeyVersion(entry.getKey());
+                long currentVersion = datastore.getKeyVersion(entry.getKey());
                 return currentVersion != entry.getValue();
             });
     }
