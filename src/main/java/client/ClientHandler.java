@@ -5,6 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import channel.ChannelManager;
 import commands.Command;
@@ -23,6 +24,15 @@ import traansaction.Transaction;
 
 public class ClientHandler {
 
+    private static final Set<String> SUBSCRIBE_MODE_ALLOWED_COMMANDS = Set.of(
+        "SUBSCRIBE", 
+        "UNSUBSCRIBE",
+        "PSUBSCRIBE",
+        "PUNSUBSCRIBE",
+        "PING",
+        "QUIT"
+    );
+
     private final SocketChannel clientSocket;
     private final CommandRegistry commandRegistry;
     private final CommandNotifier notifier;
@@ -32,6 +42,7 @@ public class ClientHandler {
     private final ByteBuffer input = ByteBuffer.allocate(1024);
     private Transaction transaction = null;
     private ClientSubscriptions clientSubscriptions = new ClientSubscriptions();
+    private boolean inSubscribeMode = false;
 
     public ClientHandler(SocketChannel clientSocket, CommandRegistry commandRegistry, CommandNotifier notifier, 
         RedisDatastore datastore, ChannelManager channelManager) {
@@ -108,16 +119,32 @@ public class ClientHandler {
         channelManager.addSubscription(channelName, this);
         return clientSubscriptions.subscribe(channelName);
     }
+
+    public void enterSubscribeMode() {
+        this.inSubscribeMode = true;
+    }
+
+    public void exitSubscribeMode() {
+        this.inSubscribeMode = false;
+    }
     //----
 
     private void processCommands() {
         input.flip();
         try {
             List<String> commandList = this.respParser.parse(input);
-            String commandString = commandList.get(0);
-            Command command = commandRegistry.get(commandString.toUpperCase(Locale.ROOT));
-            List<String> commandArgs = commandList.subList(1, commandList.size());
+            String commandName = commandList.get(0).toUpperCase(Locale.ROOT);
 
+            // TODO move it to command instanceof checks after implementing all commands.
+            if (inSubscribeMode && !SUBSCRIBE_MODE_ALLOWED_COMMANDS.contains(commandName)) {
+                sendResponse(new RespSimpleError(String.format(
+                    "ERR Can't execute '%s': only (P|S)SUBSCRIBE / (P|S)UNSUBSCRIBE / PING / QUIT / RESET are allowed in this context", commandName
+                )).format());
+                return;
+            }
+
+            Command command = commandRegistry.get(commandName);
+            List<String> commandArgs = commandList.subList(1, commandList.size());
             // check command exists
             if (command == null) {
                 sendResponse(new RespSimpleError("ERR Unknown command").format());

@@ -15,6 +15,7 @@ public class SubscribeCommand extends SubscriptionCommand {
         String channelName = args.get(0);
 
         int subscriptionCount = clientContext.client().addSubscription(channelName);
+        clientContext.client().enterSubscribeMode();
 
         List<String> commandResultItems = new ArrayList<>();
         commandResultItems.add(new RespBulkString("subscribe").format());
