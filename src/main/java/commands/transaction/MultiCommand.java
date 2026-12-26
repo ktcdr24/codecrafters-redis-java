@@ -1,16 +1,13 @@
-package commands;
+package commands.transaction;
 
 import java.util.List;
 
+import commands.CommandResult;
+import commands.TransactionCommand;
 import resp.RespValue.RespSimpleError;
 import resp.RespValue.RespSimpleString;
 
-public class MultiCommand implements Command {
-
-    @Override
-    public CommandResult execute(List<String> args) {
-        throw new UnsupportedOperationException("Unimplemented method 'execute'");
-    }
+public class MultiCommand extends TransactionCommand {
 
     @Override
     public CommandResult execute(List<String> args, ClientContext context) {

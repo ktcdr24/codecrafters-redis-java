@@ -1,18 +1,15 @@
-package commands;
+package commands.transaction;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import commands.CommandResult;
+import commands.TransactionCommand;
 import resp.RespFormatter;
 import resp.RespValue.RespArray;
 import resp.RespValue.RespSimpleError;
 
-public class ExecCommand implements Command {
-
-    @Override
-    public CommandResult execute(List<String> args) {
-        throw new UnsupportedOperationException("Unimplemented method 'execute'");
-    }
+public class ExecCommand extends TransactionCommand {
 
     @Override
     public CommandResult execute(List<String> args, ClientContext context) {

@@ -8,12 +8,14 @@ import java.util.Locale;
 
 import commands.Command;
 import commands.Command.ClientContext;
+import commands.transaction.ExecCommand;
+import commands.transaction.MultiCommand;
 import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.CommandResult;
-import commands.ExecCommand;
-import commands.MultiCommand;
+import commands.TransactionCommand;
 import resp.RespParser;
+import resp.RespValue.RespSimpleError;
 import resp.RespValue.RespSimpleString;
 import traansaction.Transaction;
 
@@ -58,6 +60,10 @@ public class ClientHandler {
         transaction = new Transaction();
     }
 
+    public void discardTransaction() {
+        transaction = null;
+    }
+
     public boolean hasActiveTransaction() {
         return transaction != null;
     }
@@ -79,8 +85,14 @@ public class ClientHandler {
             Command command = commandRegistry.get(commandString.toUpperCase(Locale.ROOT));
             List<String> commandArgs = commandList.subList(1, commandList.size());
 
-            // EXEC and MULTI commands should always be executed, regardless of transaction
-            if (hasActiveTransaction() && !(command instanceof ExecCommand || command instanceof MultiCommand)) {
+            // check command exists
+            if (command == null) {
+                sendResponse(new RespSimpleError("ERR Unknown command").format());
+                return;
+            }
+
+            // Transaciton based commands should always be executed, regardless of transaction
+            if (hasActiveTransaction() && !(command instanceof TransactionCommand)) {
                 transaction.add(command, commandArgs);
                 sendResponse(new RespSimpleString("QUEUED").format());
                 return;

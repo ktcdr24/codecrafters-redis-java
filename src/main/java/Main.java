@@ -10,14 +10,12 @@ import commands.BLPopCommand;
 import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.EchoCommand;
-import commands.ExecCommand;
 import commands.GetCommand;
 import commands.IncrCommand;
 import commands.LLenCommand;
 import commands.LPopCommand;
 import commands.LPushCommand;
 import commands.LRangeCommand;
-import commands.MultiCommand;
 import commands.PingCommand;
 import commands.RPushCommand;
 import commands.SetCommand;
@@ -25,6 +23,9 @@ import commands.TypeCommand;
 import commands.XAddCommand;
 import commands.XRangeCommand;
 import commands.XReadCommand;
+import commands.transaction.DiscardCommand;
+import commands.transaction.ExecCommand;
+import commands.transaction.MultiCommand;
 import datastore.RedisDatastore;
 
 public class Main {
@@ -56,6 +57,7 @@ public class Main {
         commandRegistry.register("INCR", new IncrCommand(datastore));
         commandRegistry.register("MULTI", new MultiCommand());
         commandRegistry.register("EXEC", new ExecCommand());
+        commandRegistry.register("DISCARD", new DiscardCommand());
 
         CommandNotifier notifier = new CommandNotifier();
 
