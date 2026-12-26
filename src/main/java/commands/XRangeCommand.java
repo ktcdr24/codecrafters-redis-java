@@ -6,7 +6,7 @@ import java.util.Map;
 import datastore.RedisDatastore;
 import datastore.RedisValue.StreamEntry;
 import datastore.RedisValue.StreamId;
-import helper.RESPFormatter;
+import resp.RespFormatter;
 
 public class XRangeCommand implements Command {
 
@@ -31,7 +31,7 @@ public class XRangeCommand implements Command {
             parse(endIncString, Long.MAX_VALUE);
 
         List<Map.Entry<StreamId, StreamEntry>> itemsInRange =  datastore.getStreamInRange(key, startInc, true, endInc, true);
-        return new CommandResult.Immediate(RESPFormatter.formatStreamArray(itemsInRange));
+        return new CommandResult.Immediate(RespFormatter.formatStreamArray(itemsInRange));
     }
 
     private StreamId parse(String arg, long defaultSeqNumber) {

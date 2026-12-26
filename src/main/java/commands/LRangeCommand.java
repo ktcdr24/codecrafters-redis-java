@@ -3,7 +3,7 @@ package commands;
 import java.util.List;
 
 import datastore.RedisDatastore;
-import helper.RESPFormatter;
+import resp.RespFormatter;
 
 public class LRangeCommand implements Command {
 
@@ -20,7 +20,7 @@ public class LRangeCommand implements Command {
         int stopIndexInc = Integer.parseInt(args.get(2));
 
         List<String> values = datastore.getListInRange(key, startIndex, stopIndexInc);
-        return new CommandResult.Immediate(RESPFormatter.formatArray(values));
+        return new CommandResult.Immediate(RespFormatter.formatArray(values));
     }
     
 }

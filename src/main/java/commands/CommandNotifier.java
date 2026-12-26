@@ -1,84 +1,71 @@
 package commands;
 
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.SocketChannel;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
 
-import helper.RESPFormatter;
+import client.ClientHandler;
+import resp.RespFormatter;
 
 public class CommandNotifier {
 
-    record PendingCommand(SocketChannel clientSocket, DeferredCommand command, long deadlineMillis) {}
+    record PendingCommand(ClientHandler client, CommandResult.Deferred deferred) {}
+    record PendingCommandResult(PendingCommand command, String respFormattedString) {}
 
-    private final Map<String, List<PendingCommand>> pendingCommandsMap = new HashMap<>();
+
+    private final List<PendingCommand> pendingCommands = new ArrayList<>();
+    private final Queue<PendingCommandResult> resultsQ = new ArrayDeque<>();
     
-    public void register(SocketChannel clientSocket, CommandResult.Deferred deferred) {
-        List<String> keys = deferred.keys();
-        for (String key : keys) {
-            PendingCommand pendingCommand = new PendingCommand(clientSocket, deferred.command(), deferred.deadlineMillis());
-            this.pendingCommandsMap.computeIfAbsent(key, k -> new ArrayList<>()).add(pendingCommand);
-        }
+    public void register(ClientHandler client, CommandResult.Deferred deferred) {
+        pendingCommands.add(new PendingCommand(client, deferred));
     }
 
-    public void unregister(SocketChannel clientSocket) {
-        for (var pendingCommands : pendingCommandsMap.values()) {
-            pendingCommands.removeIf(p -> p.clientSocket().equals(clientSocket));
-        }
-        
-        pendingCommandsMap.values().removeIf(List::isEmpty);
+    public void unregister(ClientHandler client) {
+        pendingCommands.removeIf(p -> p.client().equals(client));
+        resultsQ.removeIf(r -> r.command().client().equals(client));
     }
 
     public void executeAllPending() {
-        for (String key : this.pendingCommandsMap.keySet()) {
-            List<PendingCommand> toRemove = new ArrayList<>();
-            
-            for (PendingCommand pendingCommand : pendingCommandsMap.get(key)) {
-                if (processDeadline(pendingCommand)) {
-                    toRemove.add(pendingCommand);
-                    continue;
-                }
-                
-                Optional<String> deferredResult = pendingCommand.command().tryExecute();
-                if (deferredResult.isPresent()) {
-                    write(pendingCommand, deferredResult.get());
-                    toRemove.add(pendingCommand);
-                }
+        var iterator = pendingCommands.iterator();
+        while (iterator.hasNext()) {
+            PendingCommand command = iterator.next();
+            if (processDeadline(command)) {
+                iterator.remove();
+                continue;
             }
 
-            pendingCommandsMap.get(key).removeAll(toRemove);
+            Optional<String> deferredResult = command.deferred().command().tryExecute();
+            if (deferredResult.isPresent()) {
+                resultsQ.offer(new PendingCommandResult(command, deferredResult.get()));
+                iterator.remove();
+            }
+        }
+    }
+
+    public void processAllResults() {
+        while (!resultsQ.isEmpty()) {
+            PendingCommandResult result = resultsQ.poll();
+            result.command().client().resume(result.respFormattedString());
         }
     }
 
     public void processTimeouts() {
-        for (var pendingCommands : pendingCommandsMap.values()) {
-            pendingCommands.removeIf(p -> processDeadline(p));
+        var iterator = pendingCommands.iterator();
+        while(iterator.hasNext()) {
+            if (processDeadline(iterator.next())) {
+                iterator.remove();
+            }
         }
-        pendingCommandsMap.values().removeIf(List::isEmpty);
     }
 
     private boolean processDeadline(PendingCommand pendingCommand) {
-        if (isDeadlineExpired(pendingCommand.deadlineMillis())) {
-            write(pendingCommand, RESPFormatter.NULL_ARRAY);
+        if (System.currentTimeMillis() >= pendingCommand.deferred.deadlineMillis()) {
+            resultsQ.offer(new PendingCommandResult(pendingCommand, RespFormatter.NULL_ARRAY));
             return true;
         }
         return false;
-    }
-
-    private boolean isDeadlineExpired(long deadlineMillis) {
-        return System.currentTimeMillis() >= deadlineMillis;
-    }
-
-    private void write(PendingCommand pendingCommand, String contentToWrite) {
-        try {
-            pendingCommand.clientSocket().write(ByteBuffer.wrap(contentToWrite.getBytes()));
-        }  catch (IOException e) {
-            System.out.println("IOException: " + e.getMessage());
-        }
     }
 
 }

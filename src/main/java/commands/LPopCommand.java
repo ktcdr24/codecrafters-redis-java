@@ -3,7 +3,7 @@ package commands;
 import java.util.List;
 
 import datastore.RedisDatastore;
-import helper.RESPFormatter;
+import resp.RespFormatter;
 
 public class LPopCommand implements Command {
 
@@ -20,14 +20,14 @@ public class LPopCommand implements Command {
         if (args.size() > 1) {
             int count = Integer.parseInt(args.get(1));
             List<String> poppedValues =  datastore.removeFirstN(key, count);
-            return new CommandResult.Immediate(RESPFormatter.formatArray(poppedValues));
+            return new CommandResult.Immediate(RespFormatter.formatArray(poppedValues));
         }
         
         List<String> poppedValues = datastore.removeFirstN(key, 1);
         if (poppedValues == null || poppedValues.isEmpty()) {
-            return new CommandResult.Immediate(RESPFormatter.formatBulkString(null));
+            return new CommandResult.Immediate(RespFormatter.formatBulkString(null));
         } else {
-            return new CommandResult.Immediate(RESPFormatter.formatBulkString(poppedValues.get(0)));
+            return new CommandResult.Immediate(RespFormatter.formatBulkString(poppedValues.get(0)));
         }
     }
     

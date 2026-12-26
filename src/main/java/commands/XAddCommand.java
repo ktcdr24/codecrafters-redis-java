@@ -7,7 +7,7 @@ import java.util.Map;
 import datastore.RedisDatastore;
 import datastore.RedisValue.StreamEntry;
 import datastore.RedisValue.StreamId;
-import helper.RESPFormatter;
+import resp.RespFormatter;
 
 public class XAddCommand implements Command {
 
@@ -46,9 +46,9 @@ public class XAddCommand implements Command {
             StreamEntry streamEntry = new StreamEntry(kvMap);
 
             String response = datastore.addToStream(key, streamId, streamEntry);
-            return new CommandResult.Immediate(RESPFormatter.formatBulkString(response));
+            return new CommandResult.Immediate(RespFormatter.formatBulkString(response));
         } catch (IllegalArgumentException e) {
-            return new CommandResult.Immediate(RESPFormatter.formatSimpleError(e.getMessage()));
+            return new CommandResult.Immediate(RespFormatter.formatSimpleError(e.getMessage()));
         }
     }
 

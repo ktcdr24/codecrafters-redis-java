@@ -1,4 +1,4 @@
-package helper;
+package resp;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -9,9 +9,9 @@ import java.util.List;
  * RESP is a Redis protocol for communication - https://redis.io/docs/latest/develop/reference/protocol-spec/#arrays
  * RESPParser
  */
-public class RESPParser {
+public class RespParser {
     
-    public RESPParser() {
+    public RespParser() {
     }
 
     public List<String> parse(ByteBuffer input) {

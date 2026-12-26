@@ -3,7 +3,7 @@ package commands;
 import java.util.List;
 
 import datastore.RedisDatastore;
-import helper.RESPFormatter;
+import resp.RespFormatter;
 
 public class RPushCommand implements Command {
 
@@ -18,7 +18,7 @@ public class RPushCommand implements Command {
         String key = args.get(0);
         List<String> values = args.subList(1, args.size());
         int sizeAfterAdd = datastore.addAllLast(key, values);
-        return new CommandResult.Immediate(RESPFormatter.formatInt(sizeAfterAdd));
+        return new CommandResult.Immediate(RespFormatter.formatInt(sizeAfterAdd));
     }
 
 }

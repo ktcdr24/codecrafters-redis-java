@@ -16,6 +16,7 @@ import commands.LLenCommand;
 import commands.LPopCommand;
 import commands.LPushCommand;
 import commands.LRangeCommand;
+import commands.MultiCommand;
 import commands.PingCommand;
 import commands.RPushCommand;
 import commands.SetCommand;
@@ -52,6 +53,7 @@ public class Main {
         commandRegistry.register("XRANGE", new XRangeCommand(datastore));
         commandRegistry.register("XREAD", new XReadCommand(datastore));
         commandRegistry.register("INCR", new IncrCommand(datastore));
+        commandRegistry.register("MULTI", new MultiCommand());
 
         CommandNotifier notifier = new CommandNotifier();
 
@@ -66,6 +68,7 @@ public class Main {
                 selector.select(200);
 
                 notifier.processTimeouts();
+                notifier.processAllResults();
 
                 var itertor = selector.selectedKeys().iterator();
 
@@ -80,6 +83,7 @@ public class Main {
                     if (key.isReadable()) {
                         ClientHandler handler = (ClientHandler) key.attachment();
                         handler.handleClient();
+                        notifier.processAllResults();
                     }
                 }
             }

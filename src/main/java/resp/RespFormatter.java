@@ -1,4 +1,4 @@
-package helper;
+package resp;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -7,7 +7,7 @@ import java.util.Map;
 import datastore.RedisValue.StreamEntry;
 import datastore.RedisValue.StreamId;
 
-public class RESPFormatter {
+public class RespFormatter {
 
     public static final String TERMINATOR = "\r\n";
 

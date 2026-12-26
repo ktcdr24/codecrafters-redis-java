@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import datastore.RedisDatastore;
-import helper.RESPFormatter;
+import resp.RespValue.RespSimpleString;
 
 public class SetCommand implements Command {
 
@@ -34,7 +34,7 @@ public class SetCommand implements Command {
         datastore.setString(key, vaString, expiryMills);
 
         // SET command returns a simple string
-        return new CommandResult.Immediate(RESPFormatter.formatSimpleString("OK"));
+        return new CommandResult.Immediate(new RespSimpleString("OK").format());
     }
     
 }

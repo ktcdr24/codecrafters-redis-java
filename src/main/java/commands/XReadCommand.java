@@ -8,7 +8,7 @@ import java.util.Optional;
 import datastore.RedisDatastore;
 import datastore.RedisValue.StreamEntry;
 import datastore.RedisValue.StreamId;
-import helper.RESPFormatter;
+import resp.RespFormatter;
 
 public class XReadCommand implements Command {
 
@@ -42,7 +42,7 @@ public class XReadCommand implements Command {
         if (subCommand.equalsIgnoreCase("STREAMS")) {
             List<String> streamsArgs = subCommmandArgs.subList(1, subCommmandArgs.size());
             if (streamsArgs.size() < 2 || streamsArgs.size() % 2 != 0) {
-                return new CommandResult.Immediate(RESPFormatter.formatSimpleError("WRONGARGS"));
+                return new CommandResult.Immediate(RespFormatter.formatSimpleError("WRONGARGS"));
             }
             List<StreamsCommandInput> streamsCommandInputs = parseStreamSubCommandArgs(streamsArgs);
             List<StreamOutput> streamOutputs = executeStreams(streamsCommandInputs);
@@ -63,7 +63,7 @@ public class XReadCommand implements Command {
                 return new CommandResult.Immediate(formatOutput(streamOutputs));
             }
         }
-        return new CommandResult.Immediate(RESPFormatter.formatSimpleError("Expected STREAMS"));
+        return new CommandResult.Immediate(RespFormatter.formatSimpleError("Expected STREAMS"));
     }
 
     private List<StreamsCommandInput> parseStreamSubCommandArgs(List<String> streamsArgs) {
@@ -99,18 +99,18 @@ public class XReadCommand implements Command {
 
     private String formatOutput(List<StreamOutput> streamOutputs) {
         if (streamOutputs.isEmpty()) {
-            return RESPFormatter.NULL_ARRAY;
+            return RespFormatter.NULL_ARRAY;
         }
 
         StringBuilder toReturn = new StringBuilder();
-        toReturn.append(String.format("*%d%s", streamOutputs.size(), RESPFormatter.TERMINATOR));
+        toReturn.append(String.format("*%d%s", streamOutputs.size(), RespFormatter.TERMINATOR));
         for (StreamOutput streamOutput : streamOutputs) {
             String key = streamOutput.key();
             List<Map.Entry<StreamId, StreamEntry>> items = streamOutput.streamItems();
 
-            toReturn.append(String.format("*%d%s", 2, RESPFormatter.TERMINATOR));
-            toReturn.append(RESPFormatter.formatBulkString(key));
-            toReturn.append(RESPFormatter.formatStreamArray(items));
+            toReturn.append(String.format("*%d%s", 2, RespFormatter.TERMINATOR));
+            toReturn.append(RespFormatter.formatBulkString(key));
+            toReturn.append(RespFormatter.formatStreamArray(items));
         }
         return toReturn.toString();
     }

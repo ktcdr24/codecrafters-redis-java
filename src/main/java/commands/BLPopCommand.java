@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import datastore.RedisDatastore;
-import helper.RESPFormatter;
+import resp.RespFormatter;
 
 public class BLPopCommand implements Command {
     
@@ -35,7 +35,7 @@ public class BLPopCommand implements Command {
             return Optional.empty();
         }
 
-        return Optional.of(RESPFormatter.formatArray(List.of(key, poppedValues.get(0))));
+        return Optional.of(RespFormatter.formatArray(List.of(key, poppedValues.get(0))));
     }
     
 }

@@ -3,7 +3,7 @@ package commands;
 import java.util.List;
 
 import datastore.RedisDatastore;
-import helper.RESPFormatter;
+import resp.RespFormatter;
 
 public class IncrCommand implements Command {
 
@@ -18,9 +18,9 @@ public class IncrCommand implements Command {
         String key = args.get(0);
         try {
             long newValue = datastore.increment(key);
-            return new CommandResult.Immediate(RESPFormatter.formatLong(newValue));
+            return new CommandResult.Immediate(RespFormatter.formatLong(newValue));
         } catch (ArithmeticException | IllegalArgumentException e) {
-            return new CommandResult.Immediate(RESPFormatter.formatSimpleError("ERR value is not an integer or out of range"));
+            return new CommandResult.Immediate(RespFormatter.formatSimpleError("ERR value is not an integer or out of range"));
         }
     }
     
