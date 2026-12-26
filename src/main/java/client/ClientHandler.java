@@ -31,6 +31,7 @@ public class ClientHandler {
     private final RespParser respParser = new RespParser();
     private final ByteBuffer input = ByteBuffer.allocate(1024);
     private Transaction transaction = null;
+    private ClientSubscriptions clientSubscriptions = new ClientSubscriptions();
 
     public ClientHandler(SocketChannel clientSocket, CommandRegistry commandRegistry, CommandNotifier notifier, 
         RedisDatastore datastore, ChannelManager channelManager) {
@@ -104,7 +105,8 @@ public class ClientHandler {
 
     //---- Subscription related functions 
     public int addSubscription(String channelName) {
-        return channelManager.addSubscription(channelName, this);
+        channelManager.addSubscription(channelName, this);
+        return clientSubscriptions.subscribe(channelName);
     }
     //----
 
@@ -157,6 +159,7 @@ public class ClientHandler {
 
     private void close() {
         notifier.unregister(this);
+        channelManager.unregister(this);
         try {
             clientSocket.close();
         } catch (IOException e) {

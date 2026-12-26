@@ -2,6 +2,7 @@ package channel;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
@@ -14,6 +15,17 @@ public class ChannelManager {
     public int addSubscription(String channelName, ClientHandler client) {
         subscriptionsByChannelNameMap.computeIfAbsent(channelName, key -> new HashSet<>()).add(client);
         return subscriptionsByChannelNameMap.get(channelName).size();
+    }
+
+    public void unregister(ClientHandler client) {
+        Iterator<Map.Entry<String, Set<ClientHandler>>> i = subscriptionsByChannelNameMap.entrySet().iterator();
+        while (i.hasNext()) {
+            Map.Entry<String, Set<ClientHandler>> entry = i.next();
+            entry.getValue().remove(client);
+            if (entry.getValue().isEmpty()) {
+                i.remove();
+            }
+        }
     }
     
 }
