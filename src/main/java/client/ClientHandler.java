@@ -3,6 +3,7 @@ package client;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -18,6 +19,7 @@ import commands.transaction.TransactionAbortedException;
 import commands.transaction.TransactionCommand;
 import datastore.RedisDatastore;
 import resp.RespParser;
+import resp.RespValue;
 import resp.RespValue.RespSimpleError;
 import resp.RespValue.RespSimpleString;
 import traansaction.Transaction;
@@ -136,8 +138,12 @@ public class ClientHandler {
         return this.channelManager.publish(channelName, message);
     }
 
-    public void deliverMessage(String message) {
-        //TODO
+    public void deliverMessage(String channelName, String message) {
+        List<String> values = new ArrayList<>();
+        values.add(new RespValue.RespBulkString("message").format());
+        values.add(new RespValue.RespBulkString(channelName).format());
+        values.add(new RespValue.RespBulkString(message).format());
+        resume(new RespValue.RespArray(values).format());
     }
     //----
 

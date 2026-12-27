@@ -30,7 +30,7 @@ public class ChannelManager {
 
     public int publish(String channelName, String message) {
         Set<ClientHandler> clients = subscriptionsByChannelNameMap.get(channelName);
-        clients.stream().forEach(client -> client.deliverMessage(message));
+        clients.stream().forEach(client -> client.deliverMessage(channelName, message));
         return clients.size();
     }
     
