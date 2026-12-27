@@ -12,4 +12,9 @@ public class ClientSubscriptions {
         return subscribedChannels.size();
     }
 
+    public int unsubscribe(String channelName) {
+        subscribedChannels.remove(channelName);
+        return subscribedChannels.size();
+    }
+
 }

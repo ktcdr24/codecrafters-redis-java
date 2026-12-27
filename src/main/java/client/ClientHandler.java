@@ -122,6 +122,15 @@ public class ClientHandler {
         return clientSubscriptions.subscribe(channelName);
     }
 
+    public int removeSubscription(String channelName) {
+        channelManager.unregisterSubscription(channelName, this);
+        int remaining = clientSubscriptions.unsubscribe(channelName);
+        if (remaining == 0) {
+            exitSubscribeMode();
+        }
+        return remaining;
+    }
+
     public boolean inSubscribeMode() {
         return this.inSubscribeMode;
     }

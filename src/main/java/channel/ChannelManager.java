@@ -17,6 +17,14 @@ public class ChannelManager {
         return subscriptionsByChannelNameMap.get(channelName).size();
     }
 
+    public int unregisterSubscription(String channelName, ClientHandler client) {
+        subscriptionsByChannelNameMap.computeIfPresent(channelName, (key, subs) -> {
+            subs.remove(client);
+            return subs.isEmpty() ? null : subs;
+        });
+        return subscriptionsByChannelNameMap.getOrDefault(channelName, Set.of()).size();
+    }
+
     public void unregister(ClientHandler client) {
         Iterator<Map.Entry<String, Set<ClientHandler>>> i = subscriptionsByChannelNameMap.entrySet().iterator();
         while (i.hasNext()) {
@@ -30,6 +38,10 @@ public class ChannelManager {
 
     public int publish(String channelName, String message) {
         Set<ClientHandler> clients = subscriptionsByChannelNameMap.get(channelName);
+        if (clients == null) {
+            return 0;
+        }
+
         clients.stream().forEach(client -> client.deliverMessage(channelName, message));
         return clients.size();
     }

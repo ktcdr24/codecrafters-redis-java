@@ -26,6 +26,7 @@ import commands.streams.XRangeCommand;
 import commands.streams.XReadCommand;
 import commands.subscriptions.PublishCommand;
 import commands.subscriptions.SubscribeCommand;
+import commands.subscriptions.UnsubscribeCommand;
 import commands.transaction.DiscardCommand;
 import commands.transaction.ExecCommand;
 import commands.transaction.MultiCommand;
@@ -66,6 +67,7 @@ public class Main {
         commandRegistry.register("WATCH", new WatchCommand(datastore));
         commandRegistry.register("UNWATCH", new UnwatchCommand());
         commandRegistry.register("SUBSCRIBE", new SubscribeCommand());
+        commandRegistry.register("UNSUBSCRIBE", new UnsubscribeCommand());
         commandRegistry.register("PUBLISH", new PublishCommand());
 
         CommandNotifier notifier = new CommandNotifier();
