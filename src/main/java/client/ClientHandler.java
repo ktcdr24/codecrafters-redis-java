@@ -116,7 +116,7 @@ public class ClientHandler {
 
     //---- Subscription related functions 
     public int addSubscription(String channelName) {
-        channelManager.addSubscription(channelName, this);
+        channelManager.registerSubscription(channelName, this);
         return clientSubscriptions.subscribe(channelName);
     }
 
@@ -130,6 +130,14 @@ public class ClientHandler {
 
     public void exitSubscribeMode() {
         this.inSubscribeMode = false;
+    }
+
+    public int publish(String channelName, String message) {
+        return this.channelManager.publish(channelName, message);
+    }
+
+    public void deliverMessage(String message) {
+        //TODO
     }
     //----
 

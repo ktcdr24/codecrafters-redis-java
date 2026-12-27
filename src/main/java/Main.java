@@ -24,6 +24,7 @@ import commands.probe.PingCommand;
 import commands.streams.XAddCommand;
 import commands.streams.XRangeCommand;
 import commands.streams.XReadCommand;
+import commands.subscriptions.PublishCommand;
 import commands.subscriptions.SubscribeCommand;
 import commands.transaction.DiscardCommand;
 import commands.transaction.ExecCommand;
@@ -65,6 +66,7 @@ public class Main {
         commandRegistry.register("WATCH", new WatchCommand(datastore));
         commandRegistry.register("UNWATCH", new UnwatchCommand());
         commandRegistry.register("SUBSCRIBE", new SubscribeCommand());
+        commandRegistry.register("PUBLISH", new PublishCommand());
 
         CommandNotifier notifier = new CommandNotifier();
         ChannelManager channelManager = new ChannelManager();

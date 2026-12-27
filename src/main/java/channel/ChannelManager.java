@@ -12,7 +12,7 @@ public class ChannelManager {
 
     private final Map<String, Set<ClientHandler>> subscriptionsByChannelNameMap = new HashMap<>();
 
-    public int addSubscription(String channelName, ClientHandler client) {
+    public int registerSubscription(String channelName, ClientHandler client) {
         subscriptionsByChannelNameMap.computeIfAbsent(channelName, key -> new HashSet<>()).add(client);
         return subscriptionsByChannelNameMap.get(channelName).size();
     }
@@ -26,6 +26,12 @@ public class ChannelManager {
                 i.remove();
             }
         }
+    }
+
+    public int publish(String channelName, String message) {
+        Set<ClientHandler> clients = subscriptionsByChannelNameMap.get(channelName);
+        clients.stream().forEach(client -> client.deliverMessage(message));
+        return clients.size();
     }
     
 }
