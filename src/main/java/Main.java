@@ -36,7 +36,7 @@ import datastore.RedisDatastore;
 
 public class Main {
 
-    public static final int PORT = 6379;
+    public static final int DEFAULT_PORT = 6379;
 
     public static void main(String[] args) {
         // You can use print statements as follows for debugging, they'll be visible
@@ -76,7 +76,9 @@ public class Main {
         try {
             Selector selector = Selector.open();
             ServerSocketChannel server = ServerSocketChannel.open();
-            server.bind(new InetSocketAddress(PORT));
+            // First argument will always be port. "./your_program.sh --port <PORT>"
+            int port = args.length >= 2 ? Integer.parseInt(args[1]) : DEFAULT_PORT;
+            server.bind(new InetSocketAddress(port));
             server.configureBlocking(false);
             server.register(selector, SelectionKey.OP_ACCEPT);
 
