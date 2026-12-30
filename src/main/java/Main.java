@@ -17,6 +17,7 @@ import client.ClientHandler;
 import commands.CommandNotifier;
 import commands.CommandRegistry;
 import commands.InfoCommand;
+import commands.ReplconfCommand;
 import commands.common.TypeCommand;
 import commands.list.BLPopCommand;
 import commands.list.LLenCommand;
@@ -95,6 +96,7 @@ public class Main {
         commandRegistry.register("UNSUBSCRIBE", new UnsubscribeCommand());
         commandRegistry.register("PUBLISH", new PublishCommand());
         commandRegistry.register("INFO", new InfoCommand(properties));
+        commandRegistry.register("REPLCONF", new ReplconfCommand());
 
         CommandNotifier notifier = new CommandNotifier();
         ChannelManager channelManager = new ChannelManager();
