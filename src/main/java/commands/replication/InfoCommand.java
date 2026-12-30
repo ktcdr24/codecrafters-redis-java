@@ -1,9 +1,11 @@
-package commands;
+package commands.replication;
 
 import static resp.RespFormatter.TERMINATOR;
 
 import java.util.List;
 
+import commands.Command;
+import commands.CommandResult;
 import redis.RedisInstanceProperties;
 import redis.RedisInstanceType;
 import resp.RespValue;

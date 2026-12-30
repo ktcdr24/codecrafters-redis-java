@@ -16,8 +16,6 @@ import channel.ChannelManager;
 import client.ClientHandler;
 import commands.CommandNotifier;
 import commands.CommandRegistry;
-import commands.InfoCommand;
-import commands.ReplconfCommand;
 import commands.common.TypeCommand;
 import commands.list.BLPopCommand;
 import commands.list.LLenCommand;
@@ -30,6 +28,9 @@ import commands.primitive.IncrCommand;
 import commands.primitive.SetCommand;
 import commands.probe.EchoCommand;
 import commands.probe.PingCommand;
+import commands.replication.InfoCommand;
+import commands.replication.PSyncCommand;
+import commands.replication.ReplconfCommand;
 import commands.streams.XAddCommand;
 import commands.streams.XRangeCommand;
 import commands.streams.XReadCommand;
@@ -97,6 +98,7 @@ public class Main {
         commandRegistry.register("PUBLISH", new PublishCommand());
         commandRegistry.register("INFO", new InfoCommand(properties));
         commandRegistry.register("REPLCONF", new ReplconfCommand());
+        commandRegistry.register("PSYNC", new PSyncCommand(properties));
 
         CommandNotifier notifier = new CommandNotifier();
         ChannelManager channelManager = new ChannelManager();
