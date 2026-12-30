@@ -6,7 +6,8 @@ public class RedisInstanceProperties {
     private String primaryReplId = null;
     private Long primaryReplicationOffset = null;
 
-    private String primaryRedisInstance = null;
+    private String primaryRedisInstanceHost = null;
+    private Integer primaryRedisInstancePort = null;
 
     private RedisInstanceProperties() {
     }
@@ -21,7 +22,10 @@ public class RedisInstanceProperties {
 
     public static RedisInstanceProperties initializeReplica(String primaryRedisInstance) {
         var props = new RedisInstanceProperties();
-        props.primaryRedisInstance = primaryRedisInstance;
+        props.instanceType = RedisInstanceType.REPLICA;
+        String[] parts = primaryRedisInstance.split(" ");
+        props.primaryRedisInstanceHost = parts[0];
+        props.primaryRedisInstancePort = Integer.parseInt(parts[1]);
         return props;
     }
 
@@ -37,8 +41,12 @@ public class RedisInstanceProperties {
         return this.primaryReplicationOffset;
     }
 
-    public String primaryRedisInstance() {
-        return this.primaryRedisInstance;
+    public String primaryRedisInstanceHost() {
+        return this.primaryRedisInstanceHost;
+    }
+
+    public Integer primaryRedisInstancePort() {
+        return this.primaryRedisInstancePort;
     }
 
 }

@@ -1,5 +1,7 @@
 package commands;
 
+import static resp.RespFormatter.TERMINATOR;
+
 import java.util.List;
 
 import redis.RedisInstanceProperties;
@@ -19,10 +21,13 @@ public class InfoCommand implements Command {
         StringBuilder infoOutput = new StringBuilder();
         for (String section : args) {
             if (section.equalsIgnoreCase("REPLICATION")) {
-                infoOutput.append("# Replication");
-                infoOutput.append("role:").append(properties.instanceType() == RedisInstanceType.PRIMARY ? "master" : "slave");
-                infoOutput.append("master_replid:").append(properties.primaryReplId());
-                infoOutput.append("master_repl_offset:").append(properties.primaryReplicationOffset());
+                boolean primary = properties.instanceType() == RedisInstanceType.PRIMARY;
+                infoOutput.append("# Replication").append(TERMINATOR);
+                infoOutput.append("role:").append(primary ? "master" : "slave").append(TERMINATOR);
+                if (primary) {
+                    infoOutput.append("master_replid:").append(properties.primaryReplId()).append(TERMINATOR);
+                    infoOutput.append("master_repl_offset:").append(properties.primaryReplicationOffset()).append(TERMINATOR);
+                }
             }
         }
         return new CommandResult.Immediate(new RespValue.RespBulkString(infoOutput.toString()).format());

@@ -1,10 +1,14 @@
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import channel.ChannelManager;
@@ -37,6 +41,8 @@ import commands.transaction.UnwatchCommand;
 import commands.transaction.WatchCommand;
 import datastore.RedisDatastore;
 import redis.RedisInstanceProperties;
+import redis.RedisInstanceType;
+import resp.RespValue;
 
 public class Main {
 
@@ -47,6 +53,7 @@ public class Main {
     
 
     public static void main(String[] args) {
+
         // You can use print statements as follows for debugging, they'll be visible
         // when running tests.
         System.out.println("Logs from your program will appear here!");
@@ -90,6 +97,7 @@ public class Main {
 
         CommandNotifier notifier = new CommandNotifier();
         ChannelManager channelManager = new ChannelManager();
+        Socket primaryHostSocket = null;
 
         try {
             Selector selector = Selector.open();
@@ -99,6 +107,11 @@ public class Main {
             server.bind(new InetSocketAddress(port));
             server.configureBlocking(false);
             server.register(selector, SelectionKey.OP_ACCEPT);
+
+            if (properties.instanceType() == RedisInstanceType.REPLICA) {
+                primaryHostSocket = new Socket(properties.primaryRedisInstanceHost(), properties.primaryRedisInstancePort());
+                sendHandshakePingToPrimary(primaryHostSocket);
+            }
 
             while (true) {
                 selector.select(200);
@@ -152,4 +165,11 @@ public class Main {
         }
         return parsedArgs;
     }
+
+     private static void sendHandshakePingToPrimary(Socket primaryHostSocket) throws IOException {
+        String pingCommand = new RespValue.RespArray(
+            List.of(new RespValue.RespBulkString("PING").format())
+        ).format();
+        primaryHostSocket.getOutputStream().write(pingCommand.getBytes(StandardCharsets.UTF_8));
+     }
 }
