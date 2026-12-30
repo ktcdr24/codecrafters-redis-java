@@ -174,6 +174,7 @@ public class Main {
         sendAndExpect(primaryHostSocket, reader, "PING");
         sendAndExpect(primaryHostSocket, reader, "REPLCONF", "listening-port", Integer.toString(serverPort));
         sendAndExpect(primaryHostSocket, reader, "REPLCONF", "capa", "psync2");
+        sendAndExpect(primaryHostSocket, reader, "PSYNC", "?", "-1");
 
         System.out.println(">> End Handshake");
     }
