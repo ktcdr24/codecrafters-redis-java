@@ -4,6 +4,8 @@ import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
+import java.util.HashMap;
+import java.util.Map;
 
 import channel.ChannelManager;
 import client.ClientHandler;
@@ -39,15 +41,27 @@ import redis.RedisInstanceType;
 
 public class Main {
 
-    public static final int DEFAULT_PORT = 6379;
+    private static final int DEFAULT_PORT = 6379;
+    private static final String ARG_PORT = "port";
+    private static final String ARG_REPLICA_OF = "replicaof";
+    private static final Map<String, String> ARGS_MAP = Map.of("--port", ARG_PORT, "--replicaof", ARG_REPLICA_OF);
+    
 
     public static void main(String[] args) {
         // You can use print statements as follows for debugging, they'll be visible
         // when running tests.
         System.out.println("Logs from your program will appear here!");
 
+        Map<String, String> parsedArgs = parseArgs(args);
+        int port = Integer.parseInt(parsedArgs.getOrDefault(ARG_PORT, Integer.toString(DEFAULT_PORT)));
+
         RedisDatastore datastore = new RedisDatastore();
-        RedisInstanceProperties properties = new RedisInstanceProperties(RedisInstanceType.PRIMARY);
+        RedisInstanceProperties.Builder propertiesBuilder = new RedisInstanceProperties.Builder();
+        if (parsedArgs.containsKey(ARG_REPLICA_OF)) {
+            propertiesBuilder.instanceType(RedisInstanceType.REPLICA);
+        } else {
+            propertiesBuilder.instanceType(RedisInstanceType.PRIMARY);
+        }
 
         CommandRegistry commandRegistry = new CommandRegistry();
         commandRegistry.register("PING", new PingCommand());
@@ -73,7 +87,7 @@ public class Main {
         commandRegistry.register("SUBSCRIBE", new SubscribeCommand());
         commandRegistry.register("UNSUBSCRIBE", new UnsubscribeCommand());
         commandRegistry.register("PUBLISH", new PublishCommand());
-        commandRegistry.register("INFO", new InfoCommand(properties));
+        commandRegistry.register("INFO", new InfoCommand(propertiesBuilder.build()));
 
         CommandNotifier notifier = new CommandNotifier();
         ChannelManager channelManager = new ChannelManager();
@@ -82,7 +96,7 @@ public class Main {
             Selector selector = Selector.open();
             ServerSocketChannel server = ServerSocketChannel.open();
             // First argument will always be port. "./your_program.sh --port <PORT>"
-            int port = args.length >= 2 ? Integer.parseInt(args[1]) : DEFAULT_PORT;
+            
             server.bind(new InetSocketAddress(port));
             server.configureBlocking(false);
             server.register(selector, SelectionKey.OP_ACCEPT);
@@ -126,5 +140,17 @@ public class Main {
             client.configureBlocking(false);
             client.register(selector, SelectionKey.OP_READ, new ClientHandler(client, commandRegistry, notifier, datastore, channelManager));
         }
+    }
+
+    private static Map<String, String> parseArgs(String[] args) {
+        Map<String, String> parsedArgs = new HashMap<>();
+        for (int i=0; i<args.length; i+=2) {
+            String key = args[i];
+            String value = args[i+1];
+            if (ARGS_MAP.containsKey(key)) {
+                parsedArgs.put(ARGS_MAP.get(key), value);
+            }
+        }
+        return parsedArgs;
     }
 }
