@@ -21,6 +21,8 @@ public class InfoCommand implements Command {
             if (section.equalsIgnoreCase("REPLICATION")) {
                 infoOutput.append("# Replication");
                 infoOutput.append("role:").append(properties.instanceType() == RedisInstanceType.PRIMARY ? "master" : "slave");
+                infoOutput.append("master_replid:").append(properties.primaryReplId());
+                infoOutput.append("master_repl_offset:").append(properties.primaryReplicationOffset());
             }
         }
         return new CommandResult.Immediate(new RespValue.RespBulkString(infoOutput.toString()).format());

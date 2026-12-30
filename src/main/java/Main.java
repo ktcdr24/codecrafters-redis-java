@@ -37,7 +37,6 @@ import commands.transaction.UnwatchCommand;
 import commands.transaction.WatchCommand;
 import datastore.RedisDatastore;
 import redis.RedisInstanceProperties;
-import redis.RedisInstanceType;
 
 public class Main {
 
@@ -56,11 +55,11 @@ public class Main {
         int port = Integer.parseInt(parsedArgs.getOrDefault(ARG_PORT, Integer.toString(DEFAULT_PORT)));
 
         RedisDatastore datastore = new RedisDatastore();
-        RedisInstanceProperties.Builder propertiesBuilder = new RedisInstanceProperties.Builder();
+        RedisInstanceProperties properties = null;
         if (parsedArgs.containsKey(ARG_REPLICA_OF)) {
-            propertiesBuilder.instanceType(RedisInstanceType.REPLICA);
+            properties = RedisInstanceProperties.initializeReplica(parsedArgs.get(ARG_REPLICA_OF));
         } else {
-            propertiesBuilder.instanceType(RedisInstanceType.PRIMARY);
+            properties = RedisInstanceProperties.initializePrimary();
         }
 
         CommandRegistry commandRegistry = new CommandRegistry();
@@ -87,7 +86,7 @@ public class Main {
         commandRegistry.register("SUBSCRIBE", new SubscribeCommand());
         commandRegistry.register("UNSUBSCRIBE", new UnsubscribeCommand());
         commandRegistry.register("PUBLISH", new PublishCommand());
-        commandRegistry.register("INFO", new InfoCommand(propertiesBuilder.build()));
+        commandRegistry.register("INFO", new InfoCommand(properties));
 
         CommandNotifier notifier = new CommandNotifier();
         ChannelManager channelManager = new ChannelManager();
