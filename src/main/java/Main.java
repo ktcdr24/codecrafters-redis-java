@@ -9,6 +9,7 @@ import channel.ChannelManager;
 import client.ClientHandler;
 import commands.CommandNotifier;
 import commands.CommandRegistry;
+import commands.InfoCommand;
 import commands.common.TypeCommand;
 import commands.list.BLPopCommand;
 import commands.list.LLenCommand;
@@ -33,6 +34,8 @@ import commands.transaction.MultiCommand;
 import commands.transaction.UnwatchCommand;
 import commands.transaction.WatchCommand;
 import datastore.RedisDatastore;
+import redis.RedisInstanceProperties;
+import redis.RedisInstanceType;
 
 public class Main {
 
@@ -44,6 +47,7 @@ public class Main {
         System.out.println("Logs from your program will appear here!");
 
         RedisDatastore datastore = new RedisDatastore();
+        RedisInstanceProperties properties = new RedisInstanceProperties(RedisInstanceType.PRIMARY);
 
         CommandRegistry commandRegistry = new CommandRegistry();
         commandRegistry.register("PING", new PingCommand());
@@ -69,6 +73,7 @@ public class Main {
         commandRegistry.register("SUBSCRIBE", new SubscribeCommand());
         commandRegistry.register("UNSUBSCRIBE", new UnsubscribeCommand());
         commandRegistry.register("PUBLISH", new PublishCommand());
+        commandRegistry.register("INFO", new InfoCommand(properties));
 
         CommandNotifier notifier = new CommandNotifier();
         ChannelManager channelManager = new ChannelManager();
