@@ -1,6 +1,7 @@
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
@@ -42,7 +43,7 @@ import commands.transaction.WatchCommand;
 import datastore.RedisDatastore;
 import redis.RedisInstanceProperties;
 import redis.RedisInstanceType;
-import resp.RespValue;
+import resp.RespFormatter;
 
 public class Main {
 
@@ -59,7 +60,7 @@ public class Main {
         System.out.println("Logs from your program will appear here!");
 
         Map<String, String> parsedArgs = parseArgs(args);
-        int port = Integer.parseInt(parsedArgs.getOrDefault(ARG_PORT, Integer.toString(DEFAULT_PORT)));
+        int serverPort = Integer.parseInt(parsedArgs.getOrDefault(ARG_PORT, Integer.toString(DEFAULT_PORT)));
 
         RedisDatastore datastore = new RedisDatastore();
         RedisInstanceProperties properties = null;
@@ -104,13 +105,13 @@ public class Main {
             ServerSocketChannel server = ServerSocketChannel.open();
             // First argument will always be port. "./your_program.sh --port <PORT>"
             
-            server.bind(new InetSocketAddress(port));
+            server.bind(new InetSocketAddress(serverPort));
             server.configureBlocking(false);
             server.register(selector, SelectionKey.OP_ACCEPT);
 
             if (properties.instanceType() == RedisInstanceType.REPLICA) {
                 primaryHostSocket = new Socket(properties.primaryRedisInstanceHost(), properties.primaryRedisInstancePort());
-                sendHandshakePingToPrimary(primaryHostSocket);
+                performHandshake(primaryHostSocket, serverPort);
             }
 
             while (true) {
@@ -166,10 +167,24 @@ public class Main {
         return parsedArgs;
     }
 
-     private static void sendHandshakePingToPrimary(Socket primaryHostSocket) throws IOException {
-        String pingCommand = new RespValue.RespArray(
-            List.of(new RespValue.RespBulkString("PING").format())
-        ).format();
-        primaryHostSocket.getOutputStream().write(pingCommand.getBytes(StandardCharsets.UTF_8));
-     }
+    private static void performHandshake(Socket primaryHostSocket, int serverPort) throws IOException {
+        System.out.println(String.format(">> Start Handshake with {}", primaryHostSocket.getInetAddress().getHostAddress()));
+        BufferedReader reader = new BufferedReader(new InputStreamReader(primaryHostSocket.getInputStream()));
+
+        sendAndExpect(primaryHostSocket, reader, "PING");
+        sendAndExpect(primaryHostSocket, reader, "REPLCONF", "listening-port", Integer.toString(serverPort));
+        sendAndExpect(primaryHostSocket, reader, "REPLCONF", "capa", "psync2");
+
+        System.out.println(">> End Handshake");
+    }
+
+    private static void sendAndExpect(Socket primary, BufferedReader primaryReader, String... commands) throws IOException {
+        String command = RespFormatter.formatArray(List.of(commands));
+
+        System.out.println(String.format(">> Sending command: {}", List.of(commands)));
+        primary.getOutputStream().write(command.getBytes(StandardCharsets.UTF_8));
+        String reply = primaryReader.readLine();
+        System.out.println(String.format(">> Got reply: {}", reply));
+    }
+
 }
